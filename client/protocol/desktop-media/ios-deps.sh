@@ -8,11 +8,9 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 sdk=$(xcrun --sdk iphoneos --show-sdk-path)
 # The Mac's FFmpeg and SDL patches apply here too: VideoToolbox into Metal-compatible buffers,
 # and SDL's Metal renderer exposing its command queue. iOS also reports the screen's EDR ceiling
-# as its HDR headroom, not the near-1.0 headroom granted at launch, and a mouse's buttons follow
-# UIKit's button mask while the pointer moves, so two buttons can be held at once.
+# as its HDR headroom, not the near-1.0 headroom granted at launch.
 ffmpeg_patches=("$here"/ffmpeg-patches/macos/*.patch)
-sdl_patches=("$here"/../vendor/sdl3-src/patches/metal-command-queue.patch "$here"/../vendor/sdl3-src/patches/ios-edr-headroom.patch
-  "$here"/../vendor/sdl3-src/patches/ios-pointer-buttons.patch)
+sdl_patches=("$here"/../vendor/sdl3-src/patches/metal-command-queue.patch "$here"/../vendor/sdl3-src/patches/ios-edr-headroom.patch)
 stamp=$(cat "$0" "${ffmpeg_patches[@]}" "${sdl_patches[@]}" | shasum -a 256 | cut -c1-12)
 work="$cache/ios-arm64-$IPHONEOS_DEPLOYMENT_TARGET-$stamp"
 prefix="$work/prefix"

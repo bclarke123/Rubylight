@@ -7,11 +7,6 @@ use super::*;
 #[path = "macos_cache.rs"]
 mod macos_cache;
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
-unsafe extern "C" {
-    fn CVPixelBufferGetPixelFormatType(pixel_buffer: *mut c_void) -> u32;
-}
-
 /// Borrowed or movable picture source for `VideoTexture::upload` / `upload_take`.
 pub(super) enum FrameSource<'a> {
     Ref(&'a media::Frame),
@@ -246,14 +241,6 @@ impl VideoTexture {
         }
         if !cache_valid {
             self.destroy();
-            // SAFETY: a live `CVPixelBufferRef`.
-            let fourcc = unsafe { CVPixelBufferGetPixelFormatType(pixel_buffer) }.to_be_bytes();
-            // SAFETY: a live renderer's properties.
-            let output_headroom = unsafe { SDL_GetFloatProperty(SDL_GetRendererProperties(renderer), SDL_PROP_RENDERER_HDR_HEADROOM_FLOAT, 0.0) };
-            eprintln!(
-                "nightjar: VideoToolbox texture: buffer {:?}, {} {width}x{height}, colorspace {:#x}, white level {white_level}, SDR white point {:?}, HDR headroom {:?}, output headroom {output_headroom}",
-                String::from_utf8_lossy(&fourcc), pixel_format_name(format), space.0, hdr.white_point, hdr.headroom,
-            );
         }
         // SAFETY: SDL property and texture calls on a live Metal renderer.
         let texture = unsafe {
