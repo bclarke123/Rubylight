@@ -33,7 +33,7 @@ pub type Decodes = Vec<Decoded>;
 /// The packed check, decoded and drawn on the calling thread. A launch splits it instead
 /// ([`decode_all`] on a worker, [`draw_decoded`] on the renderer's thread), so a driver reset in a
 /// decoder call does not hold the frame that draws the window and carries Cancel.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))] // macOS checks it at start; tests elsewhere.
+#[cfg_attr(not(any(target_os = "macos", target_os = "ios")), allow(dead_code))] // macOS checks it at start; tests elsewhere.
 pub fn probe(renderer: *mut SDL_Renderer, hardware: media::Hardware) -> Result<u8, String> {
     draw_decoded(renderer, decode_all(hardware)?)
 }
@@ -101,7 +101,7 @@ fn decode(hardware: media::Hardware, codec: media::Codec, data: &[u8], ten_bit: 
         media::Received::None => return Err("decoder produced no fixture frame".into()),
         media::Received::Error => return Err("fixture decoding failed".into()),
     };
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     let frame = if frame.info().kind == media::FRAME_VIDEOTOOLBOX {
         frame.map_to_memory().ok_or("VideoToolbox could not map the packed picture")?
     } else { frame };
@@ -557,9 +557,9 @@ impl Reconstruction {
         frame: &media::Frame,
         parameters: &[u32; 12],
     ) -> bool {
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         let mapped = (frame.info().kind == media::FRAME_VIDEOTOOLBOX).then(|| frame.map_to_memory());
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         let frame = match &mapped {
             Some(Some(frame)) => frame,
             Some(None) => return false,

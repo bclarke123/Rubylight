@@ -1976,6 +1976,7 @@
 ["Overlay opacity", "Deckkraft der Leistungsanzeige"]
 ["Lower it to see more of the game through the overlay and soften it on OLED screens; text gets harder to read over bright scenes. 100% keeps the usual look.", "Verringern, um mehr vom Spiel durch die Anzeige zu sehen und sie auf OLED-Bildschirmen dezenter zu machen; über hellen Szenen wird der Text schwerer lesbar. 100 % behält das gewohnte Aussehen."]
 ["PyroWave isn’t available on a TV", "PyroWave ist auf einem Fernseher nicht verfügbar"]
+["PyroWave isn’t available on iPad", "PyroWave ist auf dem iPad nicht verfügbar"]
 ["This may be more than the TV can decode in time. If the stream falls behind, choose a lower frame rate or resolution.", "Das ist womöglich mehr, als der Fernseher rechtzeitig dekodieren kann. Fällt der Stream zurück, wähle eine niedrigere Bildrate oder Auflösung."]
 ["On a TV, Always sends Esc and the Windows key to the PC; hold BACK on the remote or press Ctrl+Alt+Shift+Tab for the Control Center.", "Auf einem Fernseher sendet Immer auch Esc und die Windows-Taste an den PC; halte BACK auf der Fernbedienung gedrückt oder drücke Ctrl+Alt+Shift+Tab für das Kontrollzentrum."]
 ["{} opens the Control Center", "{} öffnet das Kontrollzentrum"]

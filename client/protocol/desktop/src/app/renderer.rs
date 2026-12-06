@@ -364,7 +364,7 @@ impl App {
         let calibrating = self.launcher.screen == Screen::HdrCalibration;
         let is_gpu = sdl::renderer_name(self.renderer) == "gpu";
         let swapchain_hdr = sdl::swapchain_takes_hdr(self.renderer);
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         let (display_hdr, can_use_hdr_backend, target_gpu_for_hdr, vulkan_video) = (
             sdl::window_display_hdr(self.window),
             true,
@@ -428,7 +428,7 @@ impl App {
         }
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) fn switch_for_stream(&mut self, settings: &config::Settings) {
         if self.streaming.is_some() || self.attempts.is_busy() || self.probe.is_some() || !self.ending_probes.is_empty()
             || self.pending_replace.is_some()
@@ -439,6 +439,13 @@ impl App {
             || settings.prefer_yuv444 || settings.upscaling.is_shader() || settings.upscaling == config::Upscaling::Ai
             || (settings.decoder == DecoderPreference::Software && (settings.hdr || settings.sdr_10bit))
             || (settings.hdr && stream::hlg_requested());
+        // A GPU renderer that could not be made this run (iPadOS has no SDL GPU backend) is not
+        // made again for each start: remaking the renderer drops the start's decoder check, so the
+        // start came back here without end. The launch's checks leave out or refuse what needs it.
+        if shaders && sdl::renderer_name(self.renderer) != "gpu" && self.gpu_failed.is_some() {
+            self.gpu_failure.clone_from(&self.gpu_failed);
+            return;
+        }
         let wanted = (sdl::renderer_name(self.renderer) == "gpu") != shaders
             || sdl::swapchain_takes_hdr(self.renderer) != settings.hdr;
         if wanted {
@@ -448,7 +455,16 @@ impl App {
                 self.gpu_failure = Some(teardown_switch_text().to_owned());
                 return;
             }
-            self.gpu_failure = self.rebuild_renderer(shaders, settings.hdr, true, false, "the stream format").err().map(|error| error.text().to_owned());
+            self.gpu_failure = match self.rebuild_renderer(shaders, settings.hdr, true, false, "the stream format") {
+                Ok(()) => None,
+                Err(error) => {
+                    let why = error.text().to_owned();
+                    if shaders && matches!(error, Rebuild::Failed(_)) {
+                        self.gpu_failed = Some(why.clone());
+                    }
+                    Some(why)
+                }
+            };
         }
     }
 
@@ -650,7 +666,7 @@ impl App {
         if made.is_null() {
             #[cfg(target_os = "linux")]
             let previous_vulkan = self.renderer_state.vulkan_video;
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             let previous_vulkan = false;
             made = sdl::create_renderer_with(self.window, from == "gpu", previous_vulkan);
         }

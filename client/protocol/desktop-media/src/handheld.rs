@@ -139,7 +139,7 @@ impl Pointer {
 
 /// The swapchain colour spaces the window's Vulkan surface offers (with gamescope, its WSI layer).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[cfg(any(not(target_os = "macos"), test, feature = "test-support"))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "test-support"))]
 pub struct Offered {
     /// Extended sRGB linear on RGBA16F.
     pub scrgb: bool,
@@ -149,7 +149,7 @@ pub struct Offered {
 
 /// What the renderer presents.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(target_os = "macos", allow(dead_code, reason = "Linux output negotiation diagnostics"))]
+#[cfg_attr(any(target_os = "macos", target_os = "ios"), allow(dead_code, reason = "Linux output negotiation diagnostics"))]
 pub enum Output {
     /// Linear light on an fp16 swapchain, SDL's own HDR path.
     Scrgb,
@@ -159,7 +159,7 @@ pub enum Output {
 
 /// Why the output is SDR, for the log and, under gamescope, the stream's note.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(target_os = "macos", allow(dead_code, reason = "Linux output negotiation diagnostics"))]
+#[cfg_attr(any(target_os = "macos", target_os = "ios"), allow(dead_code, reason = "Linux output negotiation diagnostics"))]
 pub enum SdrReason {
     /// The software renderer was asked for: no swapchain to ask.
     NoGpuRenderer,
@@ -209,7 +209,7 @@ impl SdrReason {
 /// For an HDR stream, `prefer_pq` picks HDR10 PQ first (desktop default, or gamescope with
 /// `NIGHTJAR_GAMESCOPE_PQ=1`), falling back to scRGB when PQ is not offered or `prefer_pq` is
 /// false (gamescope's default [`scrgb_first`] or after PQ failed this run).
-#[cfg(any(not(target_os = "macos"), test, feature = "test-support"))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "test-support"))]
 pub fn choose(gpu: bool, gamescope: bool, window_hdr: bool, hdr_stream: bool, prefer_pq: bool, offered: Offered) -> Result<Output, SdrReason> {
     if !gpu {
         return Err(SdrReason::NoGpuRenderer);
@@ -244,7 +244,7 @@ pub fn choose(gpu: bool, gamescope: bool, window_hdr: bool, hdr_stream: bool, pr
 
 /// The output to try when `failed` could not be made: a desktop's PQ falls back to scRGB where it
 /// is offered (KDE's scRGB is known to work), never straight to SDR.
-#[cfg(any(not(target_os = "macos"), test, feature = "test-support"))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "test-support"))]
 pub fn fallback(failed: Output, offered: Offered) -> Option<Output> {
     (failed == Output::Pq && offered.scrgb).then_some(Output::Scrgb)
 }
@@ -254,7 +254,7 @@ pub fn fallback(failed: Output, offered: Offered) -> Option<Output> {
 /// fallback stays), and gamescope is not kept at scRGB ([`scrgb_first`]). A stream asking for HDR
 /// makes it again for PQ once ([`renderer_switch`]).
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-#[cfg(any(not(target_os = "macos"), test, feature = "test-support"))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "test-support"))]
 pub fn pq_unused(scrgb_first: bool, decision: Option<Result<Output, SdrReason>>, hdr10_offered: bool, pq_failed: bool) -> bool {
     // A renderer made again would be refused HDR for the same driver ([`kms_gpu_hdr`]).
     !scrgb_first && hdr10_offered && !pq_failed && decision != Some(Ok(Output::Pq)) && decision != Some(Err(SdrReason::KmsHdrOff))
@@ -317,7 +317,7 @@ pub fn kms_gpu_hdr(driver_info: &str, env: Option<&OsStr>) -> Result<(), String>
 /// planes: the launcher and SDR streams stay SDR, whatever the swapchain offers and whether HDR
 /// was asked for before.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-#[cfg(any(not(target_os = "macos"), test, feature = "test-support"))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "test-support"))]
 pub fn kms_hdr_stream_only(plan: Plan, hdr_stream: bool) -> Plan {
     match plan.decision {
         Ok(_) if !hdr_stream => Plan { decision: Err(SdrReason::KmsWithoutHdrStream), set_window_hdr: false, rebuild: false },
@@ -347,14 +347,14 @@ pub fn keeps_scrgb_first() -> bool {
 
 /// The compositor's window HDR state: SDL's flag, unless Nightjar set it itself for an earlier
 /// renderer of the same window (a second attempt after a zero-copy renderer failed).
-#[cfg(any(not(target_os = "macos"), test, feature = "test-support"))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "test-support"))]
 pub fn window_hdr_reported(flag: bool, set_by_nightjar: bool) -> bool {
     flag && !set_by_nightjar
 }
 
 /// What `sdl::hdr_output` does with the first renderer it was handed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg(any(not(target_os = "macos"), test, feature = "test-support"))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "test-support"))]
 pub struct Plan {
     pub decision: Result<Output, SdrReason>,
     /// Set the window's HDR state to [`gamescope_hdr_properties`] (the compositor reports none).
@@ -368,7 +368,7 @@ pub struct Plan {
 /// so Wayland and gamescope never keep an scRGB HDR swapchain when streaming SDR (`nightjar#216`).
 /// `prefer_pq` chooses HDR10 PQ ahead of scRGB when offered (desktop default, or gamescope with
 /// `NIGHTJAR_GAMESCOPE_PQ=1`).
-#[cfg(any(not(target_os = "macos"), test, feature = "test-support"))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "test-support"))]
 pub fn plan(gamescope: bool, window_hdr: bool, display_hdr: bool, hdr_stream: bool, prefer_pq: bool, offered: Offered) -> Plan {
     let decision = choose(true, gamescope, window_hdr || (display_hdr && hdr_stream), hdr_stream, prefer_pq, offered);
     match decision {
@@ -380,7 +380,7 @@ pub fn plan(gamescope: bool, window_hdr: bool, display_hdr: bool, hdr_stream: bo
 
 /// The output once the renderer is (re)made: SDR when it could not be made or its swapchain did
 /// not take HDR.
-#[cfg(any(not(target_os = "macos"), test, feature = "test-support"))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "test-support"))]
 pub fn settle(output: Output, made: bool, hdr_taken: bool) -> Result<Output, SdrReason> {
     match (made && hdr_taken, output) {
         (true, output) => Ok(output),
@@ -393,7 +393,7 @@ pub fn settle(output: Output, made: bool, hdr_taken: bool) -> Result<Output, Sdr
 /// what was chosen or why it is SDR. `hdr_stream`: made for an HDR stream ([`choose`]).
 /// `pq_failed`: PQ was tried first and could not be made, so the output is its [`fallback`].
 #[allow(clippy::too_many_arguments)]
-#[cfg(any(not(target_os = "macos"), test, feature = "test-support"))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "test-support"))]
 pub fn describe(renderer: &str, gamescope: bool, window_hdr: bool, display_hdr: bool, hdr_asked: bool, hdr_stream: bool, offered: Offered, decision: Result<Output, SdrReason>, pq_failed: bool) -> String {
     let yes = |b: bool| if b { "yes" } else { "no" };
     let pending = if !gamescope && !window_hdr { ", pending the window's report" } else { "" };
@@ -412,21 +412,21 @@ pub fn describe(renderer: &str, gamescope: bool, window_hdr: bool, display_hdr: 
 /// SDR white and the peak gamescope's HDR output is drawn for, in nits, when SDL has no window
 /// HDR state to take them from: BT.2408's reference white, and the 1000-nit peak HDR10 masters
 /// and the Steam Deck OLED's panel share. Gamescope maps what is above its display's peak.
-#[cfg(any(not(target_os = "macos"), test, feature = "test-support"))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "test-support"))]
 pub const GAMESCOPE_SDR_WHITE_NITS: f32 = 203.0;
-#[cfg(any(not(target_os = "macos"), test, feature = "test-support"))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "test-support"))]
 pub const GAMESCOPE_PEAK_NITS: f32 = 1000.0;
 
 /// SDL's window HDR properties for those: SDR white in scRGB units (80 nits each) and the
 /// headroom over it.
-#[cfg(any(not(target_os = "macos"), test, feature = "test-support"))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "test-support"))]
 pub fn gamescope_hdr_properties() -> (f32, f32) {
     (GAMESCOPE_SDR_WHITE_NITS / 80.0, GAMESCOPE_PEAK_NITS / GAMESCOPE_SDR_WHITE_NITS)
 }
 
 /// The window property the patched SDL's renderer takes its SDR white from, in place of the
 /// window's own level (`vendor/sdl3-src/patches/renderer-sdr-white.patch`): a float, in scRGB units.
-#[cfg(any(not(target_os = "macos"), test, feature = "test-support"))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "test-support"))]
 pub const RENDERER_SDR_WHITE_PROPERTY: &std::ffi::CStr = c"SDL.window.renderer.sdr_white_level";
 
 /// The SDR white SDL's renderer draws its linear output with, in scRGB units (80 nits each),
@@ -439,7 +439,7 @@ pub const RENDERER_SDR_WHITE_PROPERTY: &std::ffi::CStr = c"SDL.window.renderer.s
 /// PQ's present encodes 1.0 as 80 nits, absolute, so the window's own level is right there, and
 /// with its headroom gives an HDR stream the display's peak. Under gamescope Nightjar sets the
 /// window's HDR state itself ([`gamescope_hdr_properties`]).
-#[cfg(any(not(target_os = "macos"), test, feature = "test-support"))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test, feature = "test-support"))]
 pub fn renderer_sdr_white(gamescope: bool, output_pq: bool) -> Option<f32> {
     (!gamescope && !output_pq).then_some(1.0)
 }

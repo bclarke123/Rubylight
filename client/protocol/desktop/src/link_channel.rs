@@ -126,6 +126,12 @@ mod os {
     /// A sender that does not finish its one line in this time is dropped.
     const PATIENCE: Duration = Duration::from_secs(2);
 
+    /// iPadOS runs one instance: links come through the app itself, not a second process.
+    #[cfg(target_os = "ios")]
+    pub fn address() -> Option<PathBuf> {
+        None
+    }
+
     #[cfg(target_os = "macos")]
     pub fn address() -> Option<PathBuf> {
         Some(std::env::temp_dir().join(format!("nightjar-link-{}", unsafe { libc::geteuid() })))
@@ -137,7 +143,7 @@ mod os {
     }
 
     /// The user at the other end, as the kernel knows it.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     fn peer_user(conn: &UnixStream) -> Option<u32> {
         let (mut uid, mut gid) = (0, 0);
         // getpeereid returns the effective credentials of the connected local peer.

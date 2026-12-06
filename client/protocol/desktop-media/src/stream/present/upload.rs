@@ -3,9 +3,14 @@
 
 use super::*;
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 #[path = "macos_cache.rs"]
 mod macos_cache;
+
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+unsafe extern "C" {
+    fn CVPixelBufferGetPixelFormatType(pixel_buffer: *mut c_void) -> u32;
+}
 
 /// Borrowed or movable picture source for `VideoTexture::upload` / `upload_take`.
 pub(super) enum FrameSource<'a> {
@@ -77,10 +82,10 @@ impl VideoTexture {
     ) -> bool {
         // Each VideoToolbox picture has its own backing. A later CPU upload must also
         // replace an imported/pooled texture before writing to it.
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         let reusable =
             pixel_buffer.is_null() && self.held.is_none() && self.held_vt.is_none() && self.importer.is_none();
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(any(target_os = "macos", target_os = "ios")))]
         let reusable = pixel_buffer.is_null();
         if reusable
             && !self.texture.is_null()
@@ -182,7 +187,7 @@ impl VideoTexture {
     }
 
     /// Pools Metal `SDL_Texture` wrappers per VideoToolbox `IOSurfaceID` (up to 16 entries).
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     #[allow(clippy::too_many_arguments)]
     unsafe fn ensure_videotoolbox(
         &mut self,
@@ -241,6 +246,14 @@ impl VideoTexture {
         }
         if !cache_valid {
             self.destroy();
+            // SAFETY: a live `CVPixelBufferRef`.
+            let fourcc = unsafe { CVPixelBufferGetPixelFormatType(pixel_buffer) }.to_be_bytes();
+            // SAFETY: a live renderer's properties.
+            let output_headroom = unsafe { SDL_GetFloatProperty(SDL_GetRendererProperties(renderer), SDL_PROP_RENDERER_HDR_HEADROOM_FLOAT, 0.0) };
+            eprintln!(
+                "nightjar: VideoToolbox texture: buffer {:?}, {} {width}x{height}, colorspace {:#x}, white level {white_level}, SDR white point {:?}, HDR headroom {:?}, output headroom {output_headroom}",
+                String::from_utf8_lossy(&fourcc), pixel_format_name(format), space.0, hdr.white_point, hdr.headroom,
+            );
         }
         // SAFETY: SDL property and texture calls on a live Metal renderer.
         let texture = unsafe {
@@ -335,7 +348,7 @@ impl VideoTexture {
             }
             #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
             media::Picture::GpuPlanes { .. } => false,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             media::Picture::VtPixelBuffer { buffer, meta } => {
                 this.upload_vt(renderer, buffer.clone_ref(), *meta)
             }
@@ -356,7 +369,7 @@ impl VideoTexture {
             }
             #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
             media::Picture::GpuPlanes { .. } => false,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             media::Picture::VtPixelBuffer { .. } => decoded
                 .picture
                 .take_vt()
@@ -405,7 +418,7 @@ impl VideoTexture {
         uploaded
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     fn upload_vt(
         &mut self,
         renderer: *mut SDL_Renderer,
@@ -466,7 +479,7 @@ impl VideoTexture {
         if std::mem::take(&mut self.pyrowave_stages_open) {
             self.pyrowave_stages.reset();
         }
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         if self.held_vt.is_some() {
             // Destroy `self.texture` before releasing the retained `CVPixelBuffer` backing its
             // IOSurface so early failures in `upload_frame` never leave a dangling Metal texture.
@@ -762,7 +775,7 @@ impl VideoTexture {
                     }
                     copied
                 }
-                #[cfg(target_os = "macos")]
+                #[cfg(any(target_os = "macos", target_os = "ios"))]
                 media::FRAME_VIDEOTOOLBOX => {
                     if crate::sdl::renderer_is(renderer, "metal") {
                         let format = if info.ten_bit == 0 {

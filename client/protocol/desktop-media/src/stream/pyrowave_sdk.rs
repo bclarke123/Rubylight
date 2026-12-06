@@ -53,7 +53,7 @@ pub(crate) mod tests;
 
 #[cfg(windows)]
 pub const DLL_NAME: &str = "libpyrowave-shared-1.dll";
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 pub const DLL_NAME: &str = "libpyrowave-shared.dylib";
 #[cfg(target_os = "linux")]
 pub const DLL_NAME: &str = "libpyrowave-shared.so";

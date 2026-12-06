@@ -192,6 +192,10 @@ pub fn has_os_files() -> bool {
     {
         has_macos_files()
     }
+    #[cfg(target_os = "ios")]
+    {
+        false
+    }
 }
 
 /// Reads local file paths currently on the OS clipboard (`CF_HDROP` on Windows,
@@ -208,6 +212,10 @@ pub fn read_os_files() -> Result<Vec<PathBuf>, String> {
     #[cfg(target_os = "macos")]
     {
         read_macos_files()
+    }
+    #[cfg(target_os = "ios")]
+    {
+        Err("file clipboard is not available on iPadOS".into())
     }
 }
 
@@ -227,6 +235,10 @@ pub fn write_os_files(paths: &[PathBuf]) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
         write_macos_files(paths)
+    }
+    #[cfg(target_os = "ios")]
+    {
+        Err("file clipboard is not available on iPadOS".into())
     }
 }
 

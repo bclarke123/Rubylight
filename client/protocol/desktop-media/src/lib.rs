@@ -44,6 +44,8 @@ pub mod steam_controller_2026;
 pub mod stream;
 pub mod timing_csv;
 pub mod usb;
+#[cfg(target_os = "ios")]
+mod ios_usb_stub;
 pub mod usb_arbitration;
 #[cfg(any(windows, test))]
 pub mod usb_windows;

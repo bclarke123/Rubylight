@@ -1,0 +1,62 @@
+# The iPadOS app bundle around the Rust client: xcodegen makes Nightjar.xcodeproj from this. The
+# executable is the Rust binary (build.sh builds it and the run-script phase puts it in the
+# bundle before Xcode signs it); main.m only gives Xcode an executable target to build.
+# Team and bundle ID come from Local.xcconfig, which build.sh writes and git ignores.
+name: Nightjar
+options:
+  deploymentTarget:
+    iOS: "17.0"
+configFiles:
+  Debug: Local.xcconfig
+  Release: Local.xcconfig
+targets:
+  Nightjar:
+    type: application
+    platform: iOS
+    sources:
+      - main.m
+      - Assets.xcassets
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "2"
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Nightjar
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UIApplicationSupportsIndirectInputEvents: true
+        GCSupportsControllerUserInteraction: true
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+        NSLocalNetworkUsageDescription: Nightjar finds and streams from gaming PCs on your network.
+        NSBonjourServices:
+          - _nvstream._tcp
+        NSMicrophoneUsageDescription: Nightjar can send your voice to the PC you stream from.
+    postBuildScripts:
+      - name: Put the Rust client in the bundle
+        script: |
+          set -e
+          : "${NIGHTJAR_RUST_BINARY:?build.sh sets the Rust binary to bundle}"
+          cp "$NIGHTJAR_RUST_BINARY" "$TARGET_BUILD_DIR/$EXECUTABLE_PATH"
+          # Xcode skips its signing step when the stub is unchanged, so sign the copy here as it
+          # would; on a full build its own signature follows and replaces this one.
+          if [ -n "${EXPANDED_CODE_SIGN_IDENTITY:-}" ]; then
+            set --
+            entitlements="$TARGET_TEMP_DIR/$FULL_PRODUCT_NAME.xcent"
+            [ -f "$entitlements" ] && set -- --entitlements "$entitlements"
+            codesign --force --sign "$EXPANDED_CODE_SIGN_IDENTITY" --timestamp=none "$@" \
+              --generate-entitlement-der "$TARGET_BUILD_DIR/$WRAPPER_NAME"
+          fi

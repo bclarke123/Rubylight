@@ -17,7 +17,7 @@ pub fn renderer_name(renderer: *mut SDL_Renderer) -> String {
 }
 
 /// Whether the renderer's backend is `name`, without `renderer_name`'s String.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "macos", target_os = "ios")), allow(dead_code))]
 pub fn renderer_is(renderer: *mut SDL_Renderer, name: &str) -> bool {
     // SAFETY: a live renderer; the name is a static string.
     unsafe {
@@ -57,7 +57,7 @@ pub fn renderer_driver(renderer: *mut SDL_Renderer) -> String {
     if renderer_is(renderer, "opengl") || renderer_is(renderer, "opengles2") {
         parts.extend(gl_strings());
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     parts.extend(macos_build());
     one_line(&parts)
 }
@@ -106,7 +106,7 @@ fn gl_strings() -> Vec<String> {
 }
 
 /// The macOS build (`kern.osversion`), which its GPU drivers come with.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 fn macos_build() -> Option<String> {
     let mut text = [0u8; 64];
     let mut len = text.len();
@@ -188,11 +188,11 @@ pub fn output_decision() -> Option<Result<crate::handheld::Output, crate::handhe
 
 /// A PQ renderer could not be made this run: its fallback stays, and no later renderer tries PQ
 /// again (`handheld::pq_unused`).
-#[cfg(any(not(target_os = "macos"), test))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test))]
 static PQ_FAILED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 #[cfg_attr(windows, allow(dead_code))]
-#[cfg(any(not(target_os = "macos"), test))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test))]
 pub fn pq_failed() -> bool {
     PQ_FAILED.load(std::sync::atomic::Ordering::Relaxed)
 }
@@ -208,11 +208,11 @@ pub fn set_hdr_stream(hdr_stream: bool) {
 
 /// Nightjar set the window's HDR state itself ([`set_window_hdr`]): a later renderer for the
 /// window must not take it for the compositor's, and an SDR fallback puts it back.
-#[cfg(any(not(target_os = "macos"), test))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test))]
 static WINDOW_HDR_SET: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Whether Nightjar itself wrote `SDL_PROP_WINDOW_HDR_ENABLED_BOOLEAN` on the window.
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "ios")))]
 pub(super) fn window_hdr_set_by_nightjar() -> bool {
     WINDOW_HDR_SET.load(std::sync::atomic::Ordering::Relaxed)
 }
@@ -222,7 +222,7 @@ pub(super) fn window_hdr_set_by_nightjar() -> bool {
 ///
 /// # Safety
 /// `window` is live.
-#[cfg(any(not(target_os = "macos"), test))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test))]
 unsafe fn set_window_hdr(window: *mut SDL_Window, hdr: Option<(f32, f32)>) {
     let (white, headroom) = hdr.unwrap_or((1.0, 1.0));
     // SAFETY: caller guarantees `window` is live.
@@ -241,7 +241,7 @@ unsafe fn set_window_hdr(window: *mut SDL_Window, hdr: Option<(f32, f32)>) {
 ///
 /// # Safety
 /// `window` is live.
-#[cfg(any(not(target_os = "macos"), test))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test))]
 unsafe fn set_renderer_sdr_white(window: *mut SDL_Window, white: Option<f32>) {
     let name = crate::handheld::RENDERER_SDR_WHITE_PROPERTY.as_ptr();
     // SAFETY: caller guarantees `window` is live.
@@ -265,7 +265,7 @@ unsafe fn set_renderer_sdr_white(window: *mut SDL_Window, white: Option<f32>) {
 ///
 /// # Safety
 /// `window` and `renderer` are live, `props` is the renderer's create properties.
-#[cfg(any(not(target_os = "macos"), test))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test))]
 unsafe fn hdr_output(window: *mut SDL_Window, props: SDL_PropertiesID, renderer: *mut SDL_Renderer) -> *mut SDL_Renderer {
     use crate::handheld::{self, Output};
     // SAFETY: caller guarantees `window`, `renderer`, and `props` are live.
@@ -379,7 +379,7 @@ pub fn create_renderer(window: *mut SDL_Window, gpu: bool) -> *mut SDL_Renderer 
 /// `create_renderer`, with the GPU renderer's device on Linux shared with PyroWave's GPU decoder
 /// when its library is there, and with FFmpeg's Vulkan video when `vulkan_video` (a stream can
 /// decode with it).
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 pub fn create_renderer_with(window: *mut SDL_Window, shaders: bool, _: bool) -> *mut SDL_Renderer {
     // The normal Metal renderer imports the decoder's IOSurface. Custom passes
     // use SDL's GPU renderer on Metal, which accepts our MSL fragment shaders.
@@ -407,7 +407,7 @@ pub fn create_renderer_with(window: *mut SDL_Window, shaders: bool, _: bool) -> 
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "ios")))]
 pub fn create_renderer_with(window: *mut SDL_Window, gpu: bool, vulkan_video: bool) -> *mut SDL_Renderer {
     // Linux (Unix, excluding macOS via fn cfg): PyroWave GPU SDK zero-copy shared library probe.
     #[cfg(unix)]
@@ -423,7 +423,7 @@ pub fn create_renderer_with(window: *mut SDL_Window, gpu: bool, vulkan_video: bo
 /// Vulkan video needs, to decode on the renderer's own device (`zero_copy.rs`, `vulkan_video.rs`).
 /// When the devices lack what is asked for, or the renderer cannot be made with it, it is made as
 /// without either, and the reason is logged.
-#[cfg(any(not(target_os = "macos"), test))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test))]
 pub fn create_renderer_for(window: *mut SDL_Window, gpu: bool, pyrowave: bool, vulkan_video: bool) -> *mut SDL_Renderer {
     *GPU_FAILURE.lock().unwrap_or_else(|e| e.into_inner()) = None;
     // Unix (Linux, and macOS under tests): Vulkan zero-copy request for PyroWave and Vulkan video.
@@ -467,7 +467,7 @@ pub fn gpu_renderer_failure() -> Option<String> {
 /// that cannot be made is not replaced by another kind; `decode_queues` asks the patched SDL for
 /// its extra video decode queues (`vulkan_video::DECODE_QUEUES_PROPERTY`), `compute_queue` for
 /// one more queue for PyroWave's decodes (`zero_copy::COMPUTE_QUEUE_PROPERTY`).
-#[cfg(any(not(target_os = "macos"), test))]
+#[cfg(any(not(any(target_os = "macos", target_os = "ios")), test))]
 fn make_renderer(window: *mut SDL_Window, gpu: bool, vulkan: *mut SDL_GPUVulkanOptions, decode_queues: bool, compute_queue: bool) -> *mut SDL_Renderer {
     // SAFETY: The window is live, `vulkan` null or valid, and all property strings are static.
     unsafe {

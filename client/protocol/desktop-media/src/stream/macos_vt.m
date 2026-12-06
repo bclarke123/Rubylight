@@ -10,6 +10,11 @@
 #include <stdint.h>
 #include <string.h>
 
+#ifndef paramErr
+// CarbonCore's generic bad-parameter status, which the iPadOS SDK does not declare.
+#define paramErr (-50)
+#endif
+
 typedef void (*NJVTOutputCallback)(
     void *ctx,
     void *pixel_buffer,

@@ -461,6 +461,12 @@ impl App {
         }
         // Both kinds leave the controllers to another stream or to none: nothing the player chose.
         if mic_only || second_screen::this_process() { controllers_from = ControllersFrom::StreamKind; }
+        // iPadOS has no PyroWave decoder yet (its shaders need the SDL GPU renderer): a PyroWave
+        // chosen on another device streams as Automatic, as on a TV, before the renderer is chosen.
+        if cfg!(target_os = "ios") && settings.codec.is_pyrowave() {
+            eprintln!("nightjar: PyroWave is not available on iPadOS; streaming with the automatic codec");
+            settings.codec = config::CodecPreference::Auto;
+        }
         // Before the renderer may be made again for this stream: a launch that cannot go out makes none.
         // The demo library has no identity: its launch goes as far as the checks.
         let identity = self.hosts.identity().cloned();

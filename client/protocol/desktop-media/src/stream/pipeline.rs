@@ -23,7 +23,7 @@ pub(crate) fn bump_decoder_generation() -> u64 {
 mod audio;
 mod audio_list;
 mod ffmpeg;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 mod macos_vt_direct;
 mod shared;
 
@@ -69,7 +69,7 @@ pub struct Decoder {
     /// The pictures go straight onto a display plane (`kms_scanout`), which takes 10-bit too.
     kms_planes: bool,
     /// Whether SDL's active renderer is `"metal"` (required for macOS direct VideoToolbox).
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "macos", target_os = "ios")), allow(dead_code))]
     metal_renderer: bool,
     /// Keeps `hardware`'s device alive while this decoder may open on it.
     _device: media::DeviceRef,
@@ -125,11 +125,11 @@ pub struct Decoder {
     /// decoder before it has received frame 1.
     skip_after_frame: bool,
     /// Direct macOS `VTDecompressionSession` decoder (bypasses FFmpeg's synchronous wrapper).
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     vt_direct: Option<macos_vt_direct::VtDirect>,
     /// Direct VideoToolbox failed or was refused by the presenter for this stream: fall back to
     /// FFmpeg for the remainder of the stream.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     vt_direct_refused: bool,
     /// Test-only hook to trigger `fallback_from_vt_direct` inside `VideoDecoder::submit` on any OS.
     #[cfg(test)]
@@ -175,9 +175,9 @@ impl Decoder {
             d3d11_rebuilt: false,
             last_d3d11_removal: media::D3d11Removal::None,
             skip_after_frame: false,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             vt_direct: None,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             vt_direct_refused: false,
             #[cfg(test)]
             vt_direct_test_fallback: None,
@@ -193,7 +193,7 @@ impl Decoder {
     fn frame_failed(&mut self, now_us: u64) {
         let frames = self.failing.frames + 1;
         let for_ms = self.failing.since_us.map_or(0, |since| now_us.saturating_sub(since) / 1000);
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         if self.vt_direct.is_some() {
             match self.failing.failed(now_us, true, true) {
                 Escalation::Wait => {}
@@ -211,7 +211,7 @@ impl Decoder {
         }
         let rebuildable = self.decoder.as_ref().is_some_and(|decoder| match decoder.hardware {
             Hardware::Vaapi | Hardware::Cuda | Hardware::V4l2m2m => true,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             Hardware::VideoToolbox => true,
             Hardware::D3d11(_) if decoder.owns_d3d11_device() => true,
             _ => false,
@@ -256,10 +256,10 @@ impl Decoder {
 
     /// Drops the direct VideoToolbox decoder for this stream and falls back to FFmpeg's decoder
     /// chain (FFmpeg VideoToolbox or software).
-    #[cfg(any(target_os = "macos", test))]
+    #[cfg(any(target_os = "macos", target_os = "ios", test))]
     pub(super) fn fallback_from_vt_direct(&mut self, reason: &str) {
         eprintln!("nightjar: direct VideoToolbox unavailable ({reason}); falling back to FFmpeg");
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         {
             self.vt_direct = None;
             self.vt_direct_refused = true;
@@ -463,7 +463,7 @@ impl Decoder {
     fn presenter_refused(&mut self) -> bool {
         let ready_us = self.shared.present_refused.swap(0, Ordering::Relaxed);
         if ready_us == 0 || ready_us < self.installed_us { return false; }
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         if self.vt_direct.is_some() {
             self.fallback_from_vt_direct("its pictures cannot be shown");
             return true;
@@ -618,7 +618,7 @@ impl Decoder {
             }
             return Err(-1);
         }
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         if self.metal_renderer
             && !self.vt_direct_refused
             && let Some(vt_codec) = super::macos_vt::direct_eligible(
@@ -713,7 +713,7 @@ impl VideoDecoder for Decoder {
     }
 
     fn recovers_with_rfi(&self) -> bool {
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         if self.vt_direct.is_some() {
             return recovers_with_rfi(Some(Hardware::VideoToolbox));
         }
@@ -814,7 +814,7 @@ impl VideoDecoder for Decoder {
                 }
         }
         self.decoder = None;
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         {
             self.vt_direct = None;
         }

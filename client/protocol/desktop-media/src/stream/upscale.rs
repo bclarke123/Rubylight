@@ -252,7 +252,7 @@ impl Upscaler {
 
     /// Upscales the picture in the top left `input` of `source` (a video texture may be larger by
     /// its alignment padding, which stays out).
-    #[cfg(any(test, all(target_os = "macos", feature = "demo-library")))]
+    #[cfg(any(test, all(any(target_os = "macos", target_os = "ios"), feature = "demo-library")))]
     pub fn draw(&mut self, renderer: *mut SDL_Renderer, source: *mut SDL_Texture, sharpness: u32) -> Result<*mut SDL_Texture, String> {
         self.draw_warped(renderer, source, sharpness, &super::frame_warp::WarpDraw::default(), &mut super::frame_warp::Mesh::default())
     }
@@ -362,7 +362,7 @@ impl Drop for Upscaler {
 
 // Cocoa windows must be created on the process main thread. The Mac integration
 // test runs this same readback in a child process with its own main thread.
-#[cfg(any(test, all(target_os = "macos", feature = "demo-library")))]
+#[cfg(any(test, all(any(target_os = "macos", target_os = "ios"), feature = "demo-library")))]
 pub(super) fn check_scalers() {
     unsafe {
         assert!(SDL_Init(SDL_INIT_VIDEO), "{}", crate::sdl::error());
@@ -487,7 +487,7 @@ mod tests {
         ));
     }
 
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
     #[test]
     #[ignore = "requires a D3D11 or Vulkan display"]
     fn gpu_scalers_preserve_flat_colors_and_release_targets() {

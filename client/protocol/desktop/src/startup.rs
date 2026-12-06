@@ -546,6 +546,10 @@ pub(crate) fn init_sdl() -> Result<(), String> {
     sdl::set_hint(SDL_HINT_JOYSTICK_ENHANCED_REPORTS, c"auto");
     sdl::set_hint(SDL_HINT_AUTO_UPDATE_JOYSTICKS, c"0"); // Adaptive polling via PadPoll.
     sdl::set_hint(SDL_HINT_MOUSE_RELATIVE_MODE_CENTER, c"1");
+    // SDL on iPadOS (as on Android) also sends each mouse click as a synthetic finger touch,
+    // which the touch handling read as a second click; the desktop app takes the mouse as a mouse.
+    #[cfg(target_os = "ios")]
+    sdl::set_hint(SDL_HINT_MOUSE_TOUCH_EVENTS, c"0");
     // The second screen's window opens beside the first stream without taking its keyboard and mouse.
     if second_screen::this_process() {
         sdl::set_hint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, c"0");

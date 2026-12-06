@@ -170,6 +170,16 @@ fn perform(offer: Offer) -> Result<(), String> {
     call().map_err(|e| e.to_string())
 }
 
+#[cfg(target_os = "ios")]
+fn offers() -> Vec<Offer> {
+    Vec::new()
+}
+
+#[cfg(target_os = "ios")]
+fn perform(_offer: Offer) -> Result<(), String> {
+    Err("iPadOS offers no power actions to apps.".into())
+}
+
 #[cfg(target_os = "macos")]
 fn offers() -> Vec<Offer> {
     vec![Offer { action: PowerAction::Sleep, interactive: false }]

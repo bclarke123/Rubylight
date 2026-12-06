@@ -116,6 +116,8 @@ fn package_check_at(dir: &std::path::Path, report: &std::path::Path) -> i32 {
             let result = super::pyrowave_sdk::probe(None, false);
             #[cfg(target_os = "linux")]
             let result = super::pyrowave_sdk::probe(false);
+            #[cfg(target_os = "ios")]
+            let result: Result<(), String> = Err("PyroWave GPU decoding is not available on iPadOS".to_owned());
             #[cfg(target_os = "macos")]
             let result = match mac_choice(PyroWaveDecoder::Gpu, cfg!(target_arch = "aarch64"), macos_major(), || super::pyrowave_sdk::probe(false)) {
                 MacChoice::Gpu => Ok(()),
@@ -186,6 +188,12 @@ pub fn gpu_probe(device: *mut std::ffi::c_void, ten_bit: bool) -> Result<(), Str
     }
     // SAFETY: A live device pointer from the renderer; shader creation is thread-safe in SDL.
     unsafe { super::planes_gpu::PlanesPass::compiles(device.cast(), ten_bit) }
+}
+
+/// iPadOS: no Vulkan, so no PyroWave GPU decoder.
+#[cfg(target_os = "ios")]
+pub fn gpu_probe(_device: *mut std::ffi::c_void, _ten_bit: bool) -> Result<(), String> {
+    Err("PyroWave GPU decoding is not available on iPadOS".to_owned())
 }
 
 type ProbeEntry = ((bool, bool), Option<Result<(), String>>);

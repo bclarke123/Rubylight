@@ -75,11 +75,11 @@ pub(in crate::stream) fn takes_rfi_when(
         || videotoolbox && is_videotoolbox(backend)
 }
 
-/// VideoToolbox, which exists on macOS only.
+/// VideoToolbox, which exists on macOS and iPadOS only.
 fn is_videotoolbox(backend: Hardware) -> bool {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     return matches!(backend, Hardware::VideoToolbox);
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", target_os = "ios")))]
     {
         let _ = backend;
         false

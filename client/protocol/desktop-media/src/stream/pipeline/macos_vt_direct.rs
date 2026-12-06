@@ -263,6 +263,7 @@ impl VtDirect {
             let pts = (i64::from(own.number) << 32) | i64::from(own.rtp);
             let color = buffer.color_info();
             let meta = VtFrameMeta::from_buffer_or_setup(width, height, color, &setup, pts);
+            log_color_change(&color, &meta, &setup);
             let visible = buffer
                 .clean_size()
                 .filter(|&(cw, ch)| cw < width || ch < height);
@@ -283,5 +284,22 @@ impl VtDirect {
             };
             shared.queue(decoded);
         })
+    }
+}
+
+/// Logs the picture's colour once and whenever it changes: what the decoded buffer's CoreVideo
+/// attachments said (0 = absent), what the stream negotiated, and what is drawn.
+fn log_color_change(color: &super::super::macos_vt::VtColorInfo, meta: &VtFrameMeta, setup: &VideoSetup) {
+    static LAST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(u64::MAX);
+    let pack = |v: i32| u64::from(v.clamp(0, 0xff) as u8);
+    let key = pack(color.color_space) | pack(color.color_range) << 8 | pack(color.color_trc) << 16
+        | pack(meta.color_space) << 24 | pack(meta.color_range) << 32 | pack(meta.color_trc) << 40
+        | pack(meta.ten_bit) << 48;
+    if LAST.swap(key, Ordering::Relaxed) != key {
+        eprintln!(
+            "nightjar: direct VideoToolbox colour: buffer space {} range {} trc {} (10-bit {:?}); stream space {} range {}; drawn space {} range {} trc {} 10-bit {}",
+            color.color_space, color.color_range, color.color_trc, color.ten_bit,
+            setup.color_space, setup.color_range, meta.color_space, meta.color_range, meta.color_trc, meta.ten_bit,
+        );
     }
 }

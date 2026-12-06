@@ -396,7 +396,7 @@ pub const MAC_CPU_INSTEAD: &str = "PyroWave (Rust, GPU wavelets; the GPU decoder
 /// SDK refused this stream's picture), said in the log; elsewhere none, and the stream ends with
 /// the GPU decoder's error as before.
 pub(super) fn mac_cpu_instead(error: &str, width: usize, height: usize, chroma444: bool) -> Option<(super::super::pyrowave::Pyrowave, &'static str)> {
-    if !cfg!(target_os = "macos") {
+    if !cfg!(any(target_os = "macos", target_os = "ios")) {
         return None;
     }
     eprintln!("nightjar: PyroWave GPU decoding did not start ({error}); the processor decodes this stream");
@@ -434,6 +434,11 @@ pub(super) fn gpu_pyrowave(device: GpuDevice, setup: &VideoSetup, slots: usize) 
         let chroma444 = setup.format & VIDEO_FORMAT_MASK_YUV444 != 0;
         super::super::pyrowave::GpuStream::new(device.0, setup.width as usize, setup.height as usize, chroma444, ten_bit, slots)
             .map(|stream| super::super::pyrowave::Pyrowave::Gpu(Box::new(stream)))
+    }
+    #[cfg(target_os = "ios")]
+    {
+        let _ = (device, setup, slots);
+        Err("PyroWave GPU decoding is not available on iPadOS".to_owned())
     }
 }
 
@@ -576,7 +581,7 @@ impl Decoder {
             return DecodeStatus::Ok;
         }
         // Direct macOS VideoToolbox hardware decode path (bypasses FFmpeg's synchronous wrapper).
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         if self.vt_direct.is_some() {
             let ready_us = self.shared.present_refused.swap(0, Ordering::Relaxed);
             if ready_us != 0 && ready_us >= self.installed_us {

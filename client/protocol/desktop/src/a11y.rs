@@ -110,6 +110,12 @@ impl Accessibility {
         let shared = Arc::new(Shared::default());
         let activation = Activation { shared: shared.clone(), wake: wake.clone() };
         let actions = Actions { shared: shared.clone(), wake };
+        // iPadOS: VoiceOver would need UIKit's accessibility tree; the app runs without one.
+        #[cfg(target_os = "ios")]
+        {
+            let _ = (window, activation, actions, shared);
+            Err("screen readers are not connected on iPadOS yet".into())
+        }
         #[cfg(windows)]
         {
             // SAFETY: a live window; the property is SDL's HWND for it.

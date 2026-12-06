@@ -1976,6 +1976,7 @@
 ["Overlay opacity", "オーバーレイの不透明度"]
 ["Lower it to see more of the game through the overlay and soften it on OLED screens; text gets harder to read over bright scenes. 100% keeps the usual look.", "下げるとオーバーレイ越しにゲームが見やすくなり、OLED 画面でも目立ちにくくなりますが、明るい場面では文字が読みにくくなります。100% は通常の見た目です。"]
 ["PyroWave isn’t available on a TV", "PyroWave はテレビでは使用できません"]
+["PyroWave isn’t available on iPad", "PyroWave は iPad では利用できません"]
 ["This may be more than the TV can decode in time. If the stream falls behind, choose a lower frame rate or resolution.", "テレビが時間内にデコードできる量を超えている可能性があります。ストリームが遅れる場合は、フレームレートまたは解像度を下げてください。"]
 ["On a TV, Always sends Esc and the Windows key to the PC; hold BACK on the remote or press Ctrl+Alt+Shift+Tab for the Control Center.", "テレビでは「常に」にすると Esc と Windows キーも PC に送信されます。コントロールセンターを開くにはリモコンの BACK を長押しするか、Ctrl+Alt+Shift+Tab を押してください。"]
 ["{} opens the Control Center", "{}でコントロールセンターを開く"]

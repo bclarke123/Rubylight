@@ -659,7 +659,7 @@ impl Drop for Frame {
 /// timeline/fence value that says when they are final (0 when already final).
 pub enum Picture {
     Frame(Frame),
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     VtPixelBuffer {
         buffer: crate::stream::macos_vt::native::RetainedPixelBuffer,
         meta: crate::stream::macos_vt::VtFrameMeta,
@@ -688,7 +688,7 @@ impl Picture {
                 let info = frame.info();
                 Some((info.width, info.height))
             }
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             Self::VtPixelBuffer { meta, .. } => Some((meta.width, meta.height)),
             _ => None,
         }
@@ -698,7 +698,7 @@ impl Picture {
     pub fn is_plain_video(&self) -> bool {
         match self {
             Self::Frame(_) => true,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             Self::VtPixelBuffer { .. } => true,
             _ => false,
         }
@@ -713,7 +713,7 @@ impl Picture {
     }
 
     /// Moves a direct VideoToolbox `CVPixelBufferRef` and its metadata out of `self`.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub fn take_vt(
         &mut self,
     ) -> Option<(
@@ -735,7 +735,7 @@ impl Picture {
     pub fn format_name(&self) -> String {
         match self {
             Self::Frame(frame) => frame.format_name(),
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             Self::VtPixelBuffer { .. } => "videotoolbox (direct)".into(),
             Self::GpuPlanes { .. } => "PyroWave GPU planes".into(),
             Self::Taken => "taken".into(),

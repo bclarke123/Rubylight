@@ -1976,6 +1976,7 @@
 ["Overlay opacity", "Độ mờ đục lớp phủ"]
 ["Lower it to see more of the game through the overlay and soften it on OLED screens; text gets harder to read over bright scenes. 100% keeps the usual look.", "Giảm để nhìn rõ trò chơi qua lớp phủ hơn và đỡ nổi bật trên màn hình OLED; trên cảnh sáng, chữ sẽ khó đọc hơn. 100% giữ giao diện như thường."]
 ["PyroWave isn’t available on a TV", "PyroWave không khả dụng trên TV"]
+["PyroWave isn’t available on iPad", "PyroWave không khả dụng trên iPad"]
 ["This may be more than the TV can decode in time. If the stream falls behind, choose a lower frame rate or resolution.", "Mức này có thể vượt quá khả năng giải mã kịp thời của TV. Nếu luồng bị chậm dần, hãy chọn tốc độ khung hình hoặc độ phân giải thấp hơn."]
 ["On a TV, Always sends Esc and the Windows key to the PC; hold BACK on the remote or press Ctrl+Alt+Shift+Tab for the Control Center.", "Trên TV, Luôn luôn cũng gửi phím Esc và phím Windows tới PC; giữ BACK trên điều khiển từ xa hoặc nhấn Ctrl+Alt+Shift+Tab để mở Trung tâm điều khiển."]
 ["{} opens the Control Center", "{} mở Trung tâm điều khiển"]

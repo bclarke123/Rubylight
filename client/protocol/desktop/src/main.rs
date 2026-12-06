@@ -196,6 +196,10 @@ struct App {
     /// Linux's renderer as it was made ([`RendererState`]).
     #[cfg(target_os = "linux")]
     renderer_state: RendererState,
+    /// Why the GPU renderer could not be made for a stream this run, on a Mac or iPad (iPadOS has
+    /// no SDL GPU backend): later starts do not make it again, as Linux's `gpu_failed`.
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    gpu_failed: Option<String>,
     /// Unix (macOS / Linux / SteamOS) HDR calibration swapchain transition state.
     // Linux & macOS (Unix): Windows manages calibration swapchain switching in `win_renderer.rs`.
     #[cfg(unix)]
@@ -241,7 +245,45 @@ struct App {
     save_failed_told: bool,
 }
 
+/// iPadOS: UIKit owns the main thread, so SDL starts the app (`SDL_RunApp` runs
+/// `UIApplicationMain`) and calls Nightjar's own main from inside it.
+#[cfg(target_os = "ios")]
 fn main() {
+    unsafe extern "C" fn sdl_main(_argc: std::ffi::c_int, _argv: *mut *mut std::ffi::c_char) -> std::ffi::c_int {
+        app_main();
+        0
+    }
+    // Before UIKit or anything else starts a thread.
+    ios_sandbox_dirs();
+    // SAFETY: called once from the process's main thread, as SDL requires.
+    unsafe { sdl3_sys::everything::SDL_RunApp(0, std::ptr::null_mut(), Some(sdl_main), std::ptr::null_mut()) };
+}
+
+#[cfg(not(target_os = "ios"))]
+fn main() {
+    app_main();
+}
+
+/// iPadOS: the app may only write in its sandbox's Library and Documents. Settings and logs go to
+/// Library/Application Support/Nightjar, and the XDG folders other code finds through `directories`
+/// to Library's own, before any thread starts.
+#[cfg(target_os = "ios")]
+fn ios_sandbox_dirs() {
+    let Some(home) = std::env::var_os("HOME").map(std::path::PathBuf::from) else { return };
+    for (var, dir) in [
+        ("NIGHTJAR_CONFIG_DIR", home.join("Library/Application Support/Nightjar")),
+        ("XDG_CONFIG_HOME", home.join("Library/Application Support")),
+        ("XDG_DATA_HOME", home.join("Library/Application Support")),
+        ("XDG_CACHE_HOME", home.join("Library/Caches")),
+        ("XDG_STATE_HOME", home.join("Library/Application Support")),
+    ] {
+        let _ = std::fs::create_dir_all(&dir);
+        // SAFETY: single-threaded: called from main before SDL_RunApp, before any thread exists.
+        unsafe { std::env::set_var(var, dir) };
+    }
+}
+
+fn app_main() {
     // Before any thread starts and anything loads Vulkan: the loader sees the bundled driver only.
     #[cfg(target_os = "macos")]
     stream::pyrowave_sdk::own_vulkan::prepare_environment();
@@ -700,6 +742,8 @@ fn run(launch: Option<cli::Launch>, started: open_play::Started, link: Option<St
             (gpu && sdl::renderer_name(renderer) != "gpu")
                 .then(|| sdl::gpu_renderer_failure().unwrap_or_else(|| format!("SDL made {:?} instead", sdl::renderer_name(renderer)))),
         ),
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        gpu_failed: None,
         // Linux & macOS (Unix): Windows manages calibration swapchain switching in `win_renderer.rs`.
         #[cfg(unix)]
         hdr_calibration_swapchain: UnixHdrCalibrationSwapchain::default(),

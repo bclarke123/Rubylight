@@ -738,6 +738,29 @@ fn mac_interface(name: &str) -> (Interface, bool) {
     (Interface { medium, link_mbps: 0, vpn }, cellular)
 }
 
+/// iPadOS has no SystemConfiguration interface list: the BSD name says enough. `en*` is Wi-Fi on
+/// an iPad (an Ethernet adapter would read as Wi-Fi too), `pdp_ip*` cellular, `utun*` a VPN.
+#[cfg(target_os = "ios")]
+fn ios_interface(name: &str) -> (Interface, bool) {
+    let cellular = name.starts_with("pdp_ip");
+    let medium = if name.starts_with("en") || cellular { Medium::Wireless } else { Medium::Other };
+    (Interface { medium, link_mbps: 0, vpn: name.starts_with("utun") || name.starts_with("ipsec") }, cellular)
+}
+
+#[cfg(target_os = "ios")]
+fn interface_toward(addr: SocketAddr) -> Option<Interface> {
+    Some(ios_interface(&interface_name_toward(addr).ok()?).0)
+}
+
+#[cfg(target_os = "ios")]
+fn read() -> Result<Network, String> {
+    let v4 = SocketAddr::from((Ipv4Addr::new(192, 0, 2, 1), 9));
+    let v6 = SocketAddr::from(("2001:db8::1".parse::<Ipv6Addr>().unwrap(), 9));
+    let name = interface_name_toward(v4).or_else(|_| interface_name_toward(v6))?;
+    let (interface, cellular) = ios_interface(&name);
+    Ok(Network { wifi: interface.medium == Medium::Wireless && !cellular, cellular, ..Default::default() })
+}
+
 #[cfg(target_os = "macos")]
 fn interface_toward(addr: SocketAddr) -> Option<Interface> {
     Some(mac_interface(&interface_name_toward(addr).ok()?).0)

@@ -1976,6 +1976,7 @@
 ["Overlay opacity", "叠加层不透明度"]
 ["Lower it to see more of the game through the overlay and soften it on OLED screens; text gets harder to read over bright scenes. 100% keeps the usual look.", "调低后可透过叠加层看到更多游戏画面，在 OLED 屏幕上也不那么显眼；但在明亮场景中文字更难辨认。100% 为原有样式。"]
 ["PyroWave isn’t available on a TV", "PyroWave 在电视上不可用"]
+["PyroWave isn’t available on iPad", "PyroWave 在 iPad 上不可用"]
 ["This may be more than the TV can decode in time. If the stream falls behind, choose a lower frame rate or resolution.", "这可能超出电视及时解码的能力。如果串流越来越滞后，请选择较低的帧率或分辨率。"]
 ["On a TV, Always sends Esc and the Windows key to the PC; hold BACK on the remote or press Ctrl+Alt+Shift+Tab for the Control Center.", "在电视上，“始终”还会将 Esc 和 Windows 键发送到电脑；长按遥控器上的 BACK 键或按 Ctrl+Alt+Shift+Tab 可打开控制中心。"]
 ["{} opens the Control Center", "{} 打开控制中心"]

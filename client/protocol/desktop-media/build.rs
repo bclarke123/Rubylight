@@ -58,6 +58,40 @@ fn main() {
             println!("cargo:rustc-link-lib=framework={framework}");
         }
     }
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("ios") {
+        // iPadOS shares the Mac's direct VideoToolbox bridge; the other bridges are AppKit's.
+        let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+        println!("cargo:rerun-if-env-changed=IPHONEOS_DEPLOYMENT_TARGET");
+        let target = std::env::var("IPHONEOS_DEPLOYMENT_TARGET").unwrap_or_else(|_| "17.0".into());
+        let sdk = std::process::Command::new("xcrun")
+            .args(["--sdk", "iphoneos", "--show-sdk-path"])
+            .output()
+            .expect("xcrun finds the iPhoneOS SDK");
+        let sdk = String::from_utf8(sdk.stdout).expect("SDK path is UTF-8");
+        let path = manifest_dir.join("src/stream/macos_vt.m");
+        println!("cargo:rerun-if-changed={}", path.display());
+        let obj = out.join("macos_vt.o");
+        let status = std::process::Command::new("clang")
+            .args(["-fobjc-arc", "-arch", "arm64", "-isysroot", sdk.trim()])
+            .arg(format!("-miphoneos-version-min={target}"))
+            .args(["-Wall", "-Werror", "-c"])
+            .arg(&path)
+            .arg("-o")
+            .arg(&obj)
+            .status()
+            .expect("compile macos_vt.m");
+        assert!(status.success(), "compile macos_vt.m");
+        let status = std::process::Command::new("ar")
+            .arg("crs")
+            .arg(out.join("libnightjar_vt.a"))
+            .arg(&obj)
+            .status()
+            .expect("run ar");
+        assert!(status.success(), "archive the VideoToolbox bridge");
+        println!("cargo:rustc-link-search=native={}", out.display());
+        println!("cargo:rustc-link-lib=static=nightjar_vt");
+        println!("cargo:rustc-link-lib=framework=IOSurface");
+    }
     let windows = std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows");
     // MSYS2's UCRT64 on x86_64 PCs; ARM64 Windows has CLANGARM64 (clang, libc++, the UCRT).
     let msys = match std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
@@ -111,15 +145,29 @@ fn main() {
             // Windows packages bring Opus in the same prefix. On Linux Opus is the system's
             // (libopus.so.0 keeps its soname) and the package ships FFmpeg in lib/ beside the
             // executable: the run path finds it there, whatever FFmpeg the machine has.
+            let ios = std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("ios");
+            if ios {
+                // ios-deps.sh's static libraries, and what FFmpeg's VideoToolbox decoding needs.
+                for library in ["avcodec", "avutil", "dav1d", "opus"] {
+                    println!("cargo:rustc-link-lib=static={library}");
+                }
+                // SDL3 built static also needs CoreHaptics (controller rumble) and the rest of its frameworks.
+                for framework in ["VideoToolbox", "CoreMedia", "CoreVideo", "CoreFoundation", "Foundation", "CoreHaptics", "GameController", "UIKit", "AVFoundation", "AudioToolbox", "Metal", "QuartzCore", "CoreMotion", "CoreBluetooth"] {
+                    println!("cargo:rustc-link-lib=framework={framework}");
+                }
+                println!("cargo:rustc-link-lib=c++");
+            }
             let libraries: &[&str] = if windows {
                 &["avcodec", "avutil", "opus"]
+            } else if ios {
+                &[]
             } else {
                 &["avcodec", "avutil"]
             };
             for library in libraries {
                 println!("cargo:rustc-link-lib=dylib={library}");
             }
-            if !windows {
+            if !windows && !ios {
                 pkg_config::Config::new()
                     .probe("opus")
                     .unwrap_or_else(|e| panic!("opus not found: {e}"));

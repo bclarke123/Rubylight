@@ -874,7 +874,7 @@ impl<T> ZeroReorderQueue<T> {
 }
 
 /// macOS `VTDecompressionSession` FFI wrapper (`src/stream/macos_vt.m`).
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 pub mod native {
     use std::ffi::c_void;
     use std::sync::atomic::{AtomicU64, Ordering};

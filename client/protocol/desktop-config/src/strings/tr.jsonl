@@ -1976,6 +1976,7 @@
 ["Overlay opacity", "Katman opaklığı"]
 ["Lower it to see more of the game through the overlay and soften it on OLED screens; text gets harder to read over bright scenes. 100% keeps the usual look.", "Katmanın arkasındaki oyunu daha iyi görmek ve OLED ekranlarda daha az göze batmasını sağlamak için düşürün; parlak sahnelerde yazı daha zor okunur. %100 her zamanki görünümdür."]
 ["PyroWave isn’t available on a TV", "PyroWave televizyonda kullanılamaz"]
+["PyroWave isn’t available on iPad", "PyroWave iPad’de kullanılamaz"]
 ["This may be more than the TV can decode in time. If the stream falls behind, choose a lower frame rate or resolution.", "Bu, TV'nin zamanında çözebileceğinden fazla olabilir. Yayın geride kalırsa daha düşük bir kare hızı veya çözünürlük seçin."]
 ["On a TV, Always sends Esc and the Windows key to the PC; hold BACK on the remote or press Ctrl+Alt+Shift+Tab for the Control Center.", "TV'de Her zaman seçeneği Esc ve Windows tuşunu da PC'ye gönderir; Kontrol Merkezi için kumandadaki BACK tuşunu basılı tutun veya Ctrl+Alt+Shift+Tab tuşlarına basın."]
 ["{} opens the Control Center", "{} Kontrol Merkezini açar"]

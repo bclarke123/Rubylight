@@ -1,0 +1,76 @@
+--- a/src/video/uikit/SDL_uikitview.m
++++ b/src/video/uikit/SDL_uikitview.m
+@@ -214,35 +214,47 @@
+     SDL_SendMouseMotion(0, sdlwindow, SDL_GLOBAL_MOUSE_ID, false, locationInView.x, locationInView.y);
+ }
+ 
+-- (void)indirectPointerPressed:(UITouch *)touch fromEvent:(UIEvent *)event API_AVAILABLE(ios(13.4))
++// Nightjar: UIKit tracks a mouse as one indirect-pointer touch, so a second button pressed while
++// another is held only changes the event's buttonMask on the next move, never a new touch. Every
++// press and move brings SDL's buttons in line with that mask (holding both buttons registered as
++// the first one alone before).
++- (void)indirectPointerButtons:(UITouch *)touch fromEvent:(UIEvent *)event API_AVAILABLE(ios(13.4))
+ {
+     if (!SDL_HasMouse()) {
+         int i;
++        SDL_MouseButtonFlags held = SDL_GetMouseState(NULL, NULL);
+ 
+         for (i = 1; i <= MAX_MOUSE_BUTTONS; ++i) {
+-            if (event.buttonMask & SDL_BUTTON_MASK(i)) {
+-                Uint8 button;
++            Uint8 button;
+ 
+-                switch (i) {
+-                case 1:
+-                    button = SDL_BUTTON_LEFT;
+-                    break;
+-                case 2:
+-                    button = SDL_BUTTON_RIGHT;
+-                    break;
+-                case 3:
+-                    button = SDL_BUTTON_MIDDLE;
+-                    break;
+-                default:
+-                    button = (Uint8)i;
+-                    break;
+-                }
+-                SDL_SendMouseButton(UIKit_GetEventTimestamp([touch timestamp]), sdlwindow, SDL_GLOBAL_MOUSE_ID, button, true);
++            switch (i) {
++            case 1:
++                button = SDL_BUTTON_LEFT;
++                break;
++            case 2:
++                button = SDL_BUTTON_RIGHT;
++                break;
++            case 3:
++                button = SDL_BUTTON_MIDDLE;
++                break;
++            default:
++                button = (Uint8)i;
++                break;
+             }
++            const bool down = (event.buttonMask & SDL_BUTTON_MASK(i)) != 0;
++            const bool was = (held & SDL_BUTTON_MASK(button)) != 0;
++            if (down != was) {
++                SDL_SendMouseButton(UIKit_GetEventTimestamp([touch timestamp]), sdlwindow, SDL_GLOBAL_MOUSE_ID, button, down);
++            }
+         }
+     }
+ }
+ 
++- (void)indirectPointerPressed:(UITouch *)touch fromEvent:(UIEvent *)event API_AVAILABLE(ios(13.4))
++{
++    [self indirectPointerButtons:touch fromEvent:event];
++}
++
+ - (void)indirectPointerReleased:(UITouch *)touch fromEvent:(UIEvent *)event API_AVAILABLE(ios(13.4))
+ {
+     if (!SDL_HasMouse()) {
+@@ -449,6 +461,7 @@
+         if (@available(iOS 13.4, *)) {
+             if (touch.type == UITouchTypeIndirectPointer) {
+                 [self indirectPointerMoving:touch];
++                [self indirectPointerButtons:touch fromEvent:event];
+                 continue;
+             }
+         }

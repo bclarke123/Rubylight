@@ -415,7 +415,7 @@ impl VideoDecoder {
             let device_type = match hardware {
                 Hardware::D3d11(_) => Some(AV_HWDEVICE_TYPE_D3D11VA),
                 Hardware::Vaapi => Some(AV_HWDEVICE_TYPE_VAAPI),
-                #[cfg(target_os = "macos")]
+                #[cfg(any(target_os = "macos", target_os = "ios"))]
                 Hardware::VideoToolbox => Some(AV_HWDEVICE_TYPE_VIDEOTOOLBOX),
                 Hardware::Vulkan(_) => Some(AV_HWDEVICE_TYPE_VULKAN),
                 Hardware::Cuda => Some(AV_HWDEVICE_TYPE_CUDA),
@@ -468,7 +468,7 @@ impl VideoDecoder {
                         }
                     }
                     Hardware::Vaapi | Hardware::Cuda => open_default_device(context, kind)?,
-                    #[cfg(target_os = "macos")]
+                    #[cfg(any(target_os = "macos", target_os = "ios"))]
                     Hardware::VideoToolbox => open_default_device(context, kind)?,
                     Hardware::Vulkan(gpu) => {
                         // Linux and macOS (unix): share SDL's Vulkan GPU device with FFmpeg.
@@ -526,7 +526,7 @@ impl VideoDecoder {
             video.name.push_str(match hardware {
                 Hardware::D3d11(_) => "_d3d11va",
                 Hardware::Vaapi => "_vaapi",
-                #[cfg(target_os = "macos")]
+                #[cfg(any(target_os = "macos", target_os = "ios"))]
                 Hardware::VideoToolbox => "_videotoolbox",
                 Hardware::Vulkan(_) => "_vulkan",
                 Hardware::Cuda => "_nvdec",

@@ -1976,6 +1976,7 @@
 ["Overlay opacity", "Krycie nakładki"]
 ["Lower it to see more of the game through the overlay and soften it on OLED screens; text gets harder to read over bright scenes. 100% keeps the usual look.", "Zmniejsz, aby lepiej widzieć grę przez nakładkę i złagodzić ją na ekranach OLED; na jasnych scenach tekst jest mniej czytelny. 100% zachowuje zwykły wygląd."]
 ["PyroWave isn’t available on a TV", "PyroWave nie jest dostępny na telewizorze"]
+["PyroWave isn’t available on iPad", "PyroWave nie jest dostępny na iPadzie"]
 ["This may be more than the TV can decode in time. If the stream falls behind, choose a lower frame rate or resolution.", "To może być więcej, niż telewizor zdąży zdekodować. Jeśli strumień zacznie się opóźniać, wybierz niższą liczbę klatek lub rozdzielczość."]
 ["On a TV, Always sends Esc and the Windows key to the PC; hold BACK on the remote or press Ctrl+Alt+Shift+Tab for the Control Center.", "Na telewizorze opcja Zawsze wysyła także Esc i klawisz Windows do komputera; przytrzymaj BACK na pilocie lub naciśnij Ctrl+Alt+Shift+Tab, aby otworzyć Centrum sterowania."]
 ["{} opens the Control Center", "{} otwiera Centrum sterowania"]

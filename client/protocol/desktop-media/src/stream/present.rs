@@ -184,7 +184,7 @@ pub struct VideoTexture {
     held: Option<media::Frame>,
     /// Retained `CVPixelBufferRef` and metadata from the direct macOS VideoToolbox decoder, kept
     /// alive while the Metal `SDL_Texture` samples its IOSurface.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     held_vt: Option<(
         super::macos_vt::native::RetainedPixelBuffer,
         super::macos_vt::VtFrameMeta,
@@ -308,7 +308,7 @@ impl Default for VideoTexture {
             importer: None,
             #[cfg(unix)]
             held: None,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             held_vt: None,
             #[cfg(unix)]
             dmabuf_declined: false,

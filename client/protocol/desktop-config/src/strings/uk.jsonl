@@ -1976,6 +1976,7 @@
 ["Overlay opacity", "Непрозорість оверлея"]
 ["Lower it to see more of the game through the overlay and soften it on OLED screens; text gets harder to read over bright scenes. 100% keeps the usual look.", "Зменште, щоб гру було краще видно крізь оверлей і він менше вирізнявся на OLED-екранах; на світлих сценах текст читається гірше. 100% — звичайний вигляд."]
 ["PyroWave isn’t available on a TV", "PyroWave недоступний на телевізорі"]
+["PyroWave isn’t available on iPad", "PyroWave недоступний на iPad"]
 ["This may be more than the TV can decode in time. If the stream falls behind, choose a lower frame rate or resolution.", "Можливо, телевізор не встигне це декодувати. Якщо потік почне відставати, виберіть меншу частоту кадрів або роздільність."]
 ["On a TV, Always sends Esc and the Windows key to the PC; hold BACK on the remote or press Ctrl+Alt+Shift+Tab for the Control Center.", "На телевізорі режим Завжди також надсилає Esc і клавішу Windows на ПК; утримуйте BACK на пульті або натисніть Ctrl+Alt+Shift+Tab, щоб відкрити Центр керування."]
 ["{} opens the Control Center", "{} відкриває Центр керування"]

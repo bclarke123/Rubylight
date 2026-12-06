@@ -1,0 +1,17 @@
+--- a/src/video/uikit/SDL_uikitmodes.m
++++ b/src/video/uikit/SDL_uikitmodes.m
+@@ -242,11 +242,9 @@
+ 
+ #ifndef SDL_PLATFORM_TVOS
+     if (@available(iOS 16.0, *)) {
+-        if (uiscreen.currentEDRHeadroom > 1.0f) {
+-            display.HDR.HDR_headroom = uiscreen.currentEDRHeadroom;
+-        } else {
+-            display.HDR.HDR_headroom = uiscreen.potentialEDRHeadroom;
+-        }
++        // The screen's ceiling: iOS grants the current headroom only once EDR content is shown,
++        // so at launch it is near 1.0 and HDR pictures were tone mapped almost flat.
++        display.HDR.HDR_headroom = SDL_max(uiscreen.potentialEDRHeadroom, uiscreen.currentEDRHeadroom);
+     }
+ #endif // !SDL_PLATFORM_TVOS
+ 

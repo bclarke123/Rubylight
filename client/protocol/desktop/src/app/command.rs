@@ -338,7 +338,7 @@ impl App {
                     Hardware::D3d11(_) => "Direct3D 11",
                     Hardware::Auto(..) => "automatic",
                     Hardware::Vaapi => "VA-API",
-                    #[cfg(target_os = "macos")]
+                    #[cfg(any(target_os = "macos", target_os = "ios"))]
                     Hardware::VideoToolbox => "VideoToolbox",
                     Hardware::Vulkan(_) => "Vulkan video",
                     Hardware::Cuda => "NVDEC",

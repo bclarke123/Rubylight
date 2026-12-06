@@ -417,13 +417,18 @@ impl Launcher {
     pub(super) fn back(&mut self, commands: &mut Vec<Command>, _pad: bool) {
         match &self.dialog {
             Dialog::None => match self.screen {
-                // The end of the line: Escape or B asks to close Nightjar.
-                Screen::Home => self.ask(Dialog::ConfirmExit),
+                // The end of the line: Escape or B asks to close Nightjar. An iPadOS app does not
+                // close itself (the system's app switcher does), so there it stays where it is.
+                Screen::Home => {
+                    if !cfg!(target_os = "ios") {
+                        self.ask(Dialog::ConfirmExit);
+                    }
+                }
                 Screen::Hosts => {
                     if !self.trail.is_empty() || self.root() == Screen::Home {
                         let root = self.root();
                         self.pop(root);
-                    } else {
+                    } else if !cfg!(target_os = "ios") {
                         self.ask(Dialog::ConfirmExit);
                     }
                 }

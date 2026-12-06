@@ -32,6 +32,16 @@ pub fn os_reduces_motion() -> bool {
     unsafe { objc2_app_kit::NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion() }
 }
 
+#[cfg(target_os = "ios")]
+pub fn os_reduces_motion() -> bool {
+    #[link(name = "UIKit", kind = "framework")]
+    unsafe extern "C" {
+        fn UIAccessibilityIsReduceMotionEnabled() -> bool;
+    }
+    // SAFETY: a plain UIKit query with no arguments.
+    unsafe { UIAccessibilityIsReduceMotionEnabled() }
+}
+
 /// Whether `org.freedesktop.appearance` `reduced-motion` (`1` = reduce) asks to reduce motion.
 #[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code))]
 pub(crate) fn portal_reduces_motion(value: u32) -> bool {
@@ -173,10 +183,10 @@ mod faces {
     ];
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 type Face = &'static str;
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 mod faces {
     use super::Face;
     pub const SANS: &[Face] = &["HelveticaNeue", "ArialMT"];
@@ -196,7 +206,7 @@ mod faces {
     ];
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 fn load(&name: &Face) -> Option<FontData> {
     use skrifa::{string::StringId, MetadataProvider};
     let font = core_text::font::new_from_name(name, 14.0).ok()?;
