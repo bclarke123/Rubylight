@@ -245,6 +245,31 @@ fn a_finger_drag_scrolls_the_page_and_does_not_click_at_its_end() {
 }
 
 #[test]
+fn a_lifted_finger_leaves_no_pointer_hovering() {
+    let scale = Scale { pixels_per_point: 1.0, density: 1.0, size: Vec2::new(400.0, 300.0) };
+    let mut gui = Gui::new();
+    scroll_page(&mut gui, 0.0);
+    gui.handle(&finger_event(SDL_EVENT_FINGER_DOWN, 3, 0.25, 0.2), scale);
+    gui.handle(&touch_mouse(SDL_EVENT_MOUSE_MOTION, 100.0, 60.0, false), scale);
+    gui.handle(&touch_mouse(SDL_EVENT_MOUSE_BUTTON_DOWN, 100.0, 60.0, true), scale);
+    scroll_page(&mut gui, 0.05);
+    assert_eq!(gui.ctx.input(|i| i.pointer.hover_pos()), Some(Pos2::new(100.0, 60.0)), "the finger is the pointer while down");
+    gui.handle(&finger_event(SDL_EVENT_FINGER_UP, 3, 0.25, 0.2), scale);
+    gui.handle(&touch_mouse(SDL_EVENT_MOUSE_BUTTON_UP, 100.0, 60.0, false), scale);
+    let (_, clicked) = scroll_page(&mut gui, 0.1);
+    assert!(clicked, "the tap still clicks");
+    assert_eq!(gui.ctx.input(|i| i.pointer.hover_pos()), None, "and nothing hovers once it lifts");
+}
+
+#[test]
+fn a_new_finger_presses_where_it_lands() {
+    let scale = Scale { pixels_per_point: 1.0, density: 1.0, size: Vec2::new(400.0, 300.0) };
+    let mut gui = Gui::new();
+    gui.handle(&touch_mouse(SDL_EVENT_MOUSE_BUTTON_DOWN, 30.0, 200.0, true), scale);
+    assert_eq!(gui.events.first(), Some(&Event::PointerMoved(Pos2::new(30.0, 200.0))), "the pointer is at the finger before the press");
+}
+
+#[test]
 fn egui_does_not_zoom_on_its_own_ctrl_keys() {
     // The default context would, which is why `Gui::new` turns it off.
     assert!(zoom_after_ctrl(&egui::Context::default(), Key::Equals) > 1.0);

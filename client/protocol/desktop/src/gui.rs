@@ -447,12 +447,19 @@ impl Gui {
                         SDL_BUTTON_MIDDLE => PointerButton::Middle,
                         _ => return false,
                     };
-                    self.events.push(Event::PointerButton {
-                        pos: point(b.x, b.y),
-                        button,
-                        pressed: b.down,
-                        modifiers: self.modifiers,
-                    });
+                    let pos = point(b.x, b.y);
+                    let touch = matches!(b.which, SDL_TOUCH_MOUSEID | SDL_PEN_MOUSEID);
+                    if touch && b.down {
+                        // A finger lands where it lands: the pointer is there first, never sliding
+                        // over from where the last finger lifted.
+                        self.events.push(Event::PointerMoved(pos));
+                    }
+                    self.events.push(Event::PointerButton { pos, button, pressed: b.down, modifiers: self.modifiers });
+                    if touch && !b.down {
+                        // A lifted finger leaves no pointer behind, as egui-winit does: one resting
+                        // there kept hovering whatever scrolled under it, and the next touch jumped.
+                        self.events.push(Event::PointerGone);
+                    }
                 }
                 SDL_EVENT_MOUSE_WHEEL => {
                     let w = event.wheel;

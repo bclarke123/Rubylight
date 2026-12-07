@@ -550,6 +550,7 @@ pub(crate) fn init_sdl() -> Result<(), String> {
     // which the touch handling read as a second click; the desktop app takes the mouse as a mouse.
     #[cfg(target_os = "ios")]
     sdl::set_hint(SDL_HINT_MOUSE_TOUCH_EVENTS, c"0");
+    sdl::system_edges_to_stream(false);
     // The second screen's window opens beside the first stream without taking its keyboard and mouse.
     if second_screen::this_process() {
         sdl::set_hint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, c"0");

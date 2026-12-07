@@ -262,6 +262,15 @@ pub fn alt_f4_to_host(streaming: bool) {
     set_hint(SDL_HINT_WINDOWS_CLOSE_ON_ALT_F4, if streaming { c"0" } else { c"1" });
 }
 
+/// iPadOS: the screen's edges are the system's in the launcher (a swipe up shows the Dock and goes
+/// home at once) and the stream's while one runs, where a first swipe reaches the PC (Windows' own
+/// edge swipes) and a second one the system. SDL otherwise defers them in any fullscreen window.
+pub fn system_edges_to_stream(streaming: bool) {
+    if cfg!(target_os = "ios") {
+        set_hint(SDL_HINT_IOS_HIDE_HOME_INDICATOR, if streaming { c"2" } else { c"0" });
+    }
+}
+
 /// Before SDL starts: SDL would keep the screen awake for as long as a window exists ("Playing a
 /// game" on a Linux desktop, nightjar#132), so the launcher lets it sleep and
 /// [`keep_screen_awake`] holds it only while a stream runs.

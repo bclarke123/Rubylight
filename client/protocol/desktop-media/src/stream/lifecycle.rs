@@ -11,6 +11,7 @@ impl Streaming {
     ) -> Self {
         let min_interval = display.refresh_interval_us().unwrap_or(0);
         crate::sdl::alt_f4_to_host(true);
+        crate::sdl::system_edges_to_stream(true);
         crate::sdl::keep_screen_awake(true);
         if facts.host_timing {
             let _ = session.send(ClientMessage::HostTimingRequest(HostTimingRequest {
@@ -537,6 +538,7 @@ impl Streaming {
         }
         self.cursor.clear();
         crate::sdl::alt_f4_to_host(false);
+        crate::sdl::system_edges_to_stream(false);
         crate::sdl::keep_screen_awake(false);
         for controller in 0..16 {
             if self.audio_status.0[usize::from(controller)] != 0 {
