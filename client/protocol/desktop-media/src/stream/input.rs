@@ -185,6 +185,7 @@ impl Streaming {
             if self.plan.mic_only && !mic_only_handles(kind) {
                 return;
             }
+            self.text_field.input_event(event, std::time::Instant::now());
             match kind {
                 // Closing Microphone only's window goes back to the PCs; quitting still quits.
                 SDL_EVENT_WINDOW_CLOSE_REQUESTED if self.plan.mic_only => {

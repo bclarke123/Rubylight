@@ -6,8 +6,14 @@
 //! input starts, and with it keys still go as keys, so only text that came without a key (a
 //! touch keyboard's characters) goes as UTF-8. The notice has no caret position, so the IME
 //! window keeps SDL's default place.
+//!
+//! As on Android (`HostKeyboard`), a field opens the keyboard only right after the player's own
+//! input: a tap, a click, a key or a controller button. A finger that slides (Windows' edge swipe
+//! that opens Start, whose search box takes the focus) is no tap, so the keyboard stays down, and
+//! a tap while that field still has the focus opens it.
 
 use std::ffi::CStr;
+use std::time::{Duration, Instant};
 
 use rubylight_protocol::keyboard_layout::{KeyboardLayout, LayoutSource, MAX_TAG_BYTES};
 use rubylight_protocol::text_input::{InputType, NoticeKind, TextInputNotice, TextInputRequest};
@@ -68,7 +74,22 @@ pub struct TextField {
     started: Option<Props>,
     /// A key that types went to the host since the last text event, so that text is its echo.
     key_typed: bool,
+    /// The player's last own input on the stream (`Self::input`).
+    input_at: Option<Instant>,
+    /// Whether the focused field may open the keyboard: it took the focus right after the player's
+    /// input, or the player tapped since.
+    may_open: bool,
+    /// Fingers and pens down, where they went down, to tell a tap from a slide.
+    down: Vec<(u64, f32, f32)>,
 }
+
+/// A raise opens the keyboard only this soon after the player's own input (Android's
+/// `HostKeyboard.INPUT_WINDOW_MS`).
+const INPUT_WINDOW: Duration = Duration::from_millis(1000);
+/// A finger that lifts within this share of the screen of where it landed tapped.
+const TAP_TRAVEL: f32 = 0.02;
+/// A pen that lifts within this many window pixels of where it landed tapped.
+const PEN_TAP_TRAVEL: f32 = 12.0;
 
 impl TextField {
     pub fn notice(&mut self, notice: &TextInputNotice) {
@@ -76,6 +97,7 @@ impl TextField {
             NoticeKind::Lower => {
                 eprintln!("nightjar: text field: lower");
                 self.focused = None;
+                self.may_open = false;
             }
             NoticeKind::Raise | NoticeKind::Update => {
                 eprintln!(
@@ -85,14 +107,70 @@ impl TextField {
                     if notice.sensitive { " (sensitive)" } else { "" }
                 );
                 self.focused = Some(props(notice));
+                self.may_open = self.input_at.is_some_and(|at| at.elapsed() <= INPUT_WINDOW);
+                if !self.may_open {
+                    eprintln!("nightjar: text field: keyboard stays down (no tap, click or key just before)");
+                }
             }
         }
+    }
+
+    /// The player's own input: a field that takes the focus soon after may open the keyboard, and
+    /// one that has it already opens it now.
+    pub fn input(&mut self, now: Instant) {
+        self.input_at = Some(now);
+        if self.focused.is_some() {
+            self.may_open = true;
+        }
+    }
+
+    /// Notes the player's input among the stream's events: taps (never slides), clicks of a
+    /// real mouse, keys and controller buttons.
+    pub fn input_event(&mut self, event: &SDL_Event, now: Instant) {
+        // SAFETY: union members read by event type.
+        unsafe {
+            match SDL_EventType(event.r#type) {
+                SDL_EVENT_FINGER_DOWN => {
+                    let f = event.tfinger;
+                    self.down.push((f.fingerID.0, f.x, f.y));
+                }
+                SDL_EVENT_PEN_DOWN => {
+                    let p = event.ptouch;
+                    self.down.push((u64::from(p.which.0) | 1 << 63, p.x, p.y));
+                }
+                SDL_EVENT_FINGER_UP | SDL_EVENT_FINGER_CANCELED => {
+                    let f = event.tfinger;
+                    let tap = self.lift(f.fingerID.0, f.x, f.y, TAP_TRAVEL);
+                    if tap && SDL_EventType(event.r#type) == SDL_EVENT_FINGER_UP {
+                        self.input(now);
+                    }
+                }
+                SDL_EVENT_PEN_UP => {
+                    let p = event.ptouch;
+                    if self.lift(u64::from(p.which.0) | 1 << 63, p.x, p.y, PEN_TAP_TRAVEL) {
+                        self.input(now);
+                    }
+                }
+                SDL_EVENT_MOUSE_BUTTON_DOWN if !matches!(event.button.which, SDL_TOUCH_MOUSEID | SDL_PEN_MOUSEID) => self.input(now),
+                SDL_EVENT_KEY_DOWN | SDL_EVENT_GAMEPAD_BUTTON_DOWN => self.input(now),
+                _ => {}
+            }
+        }
+    }
+
+    /// Takes a finger or pen off `down`: whether it lifted within `travel` of where it landed.
+    fn lift(&mut self, id: u64, x: f32, y: f32, travel: f32) -> bool {
+        let Some(at) = self.down.iter().position(|d| d.0 == id) else {
+            return false;
+        };
+        let (_, x0, y0) = self.down.swap_remove(at);
+        (x - x0).hypot(y - y0) <= travel
     }
 
     /// What SDL text input should be: the focused field's, unless the menu (egui owns text
     /// input then) is open or SDL has no on-screen keyboard here.
     fn wanted(&self, menu_visible: bool, screen_keyboard: bool) -> Option<Props> {
-        self.focused.filter(|_| !menu_visible && screen_keyboard)
+        self.focused.filter(|_| self.may_open && !menu_visible && screen_keyboard)
     }
 
     /// Starts, restarts or stops SDL text input to match; on the main thread.
@@ -340,6 +418,48 @@ mod tests {
         }
     }
 
+    fn finger(kind: SDL_EventType, id: u64, x: f32, y: f32) -> SDL_Event {
+        // SAFETY: an all-zero SDL_Event is a valid value of the C union.
+        let mut event: SDL_Event = unsafe { std::mem::zeroed() };
+        event.r#type = kind.0;
+        event.tfinger.fingerID = SDL_FingerID(id);
+        event.tfinger.x = x;
+        event.tfinger.y = y;
+        event
+    }
+
+    #[test]
+    fn a_field_that_takes_the_focus_after_a_swipe_keeps_the_keyboard_down_until_a_tap() {
+        let mut field = TextField::default();
+        let now = Instant::now();
+        // Windows' edge swipe: the finger slides up from the bottom, and Start's search box takes the focus.
+        field.input_event(&finger(SDL_EVENT_FINGER_DOWN, 1, 0.5, 0.99), now);
+        field.input_event(&finger(SDL_EVENT_FINGER_UP, 1, 0.5, 0.7), now);
+        field.notice(&notice(NoticeKind::Raise, InputType::Search));
+        assert_eq!(field.wanted(false, true), None, "a swipe is no tap");
+        // A tap while the field has the focus opens it.
+        field.input_event(&finger(SDL_EVENT_FINGER_DOWN, 2, 0.4, 0.3), now);
+        field.input_event(&finger(SDL_EVENT_FINGER_UP, 2, 0.405, 0.3), now);
+        assert!(field.wanted(false, true).is_some());
+        field.notice(&notice(NoticeKind::Lower, InputType::Text));
+        assert_eq!(field.wanted(false, true), None);
+    }
+
+    #[test]
+    fn a_field_that_takes_the_focus_right_after_a_tap_or_key_opens_the_keyboard_and_not_long_after() {
+        let mut field = TextField::default();
+        field.input_event(&finger(SDL_EVENT_FINGER_DOWN, 1, 0.5, 0.5), Instant::now());
+        field.input_event(&finger(SDL_EVENT_FINGER_UP, 1, 0.5, 0.5), Instant::now());
+        field.notice(&notice(NoticeKind::Raise, InputType::Text));
+        assert!(field.wanted(false, true).is_some(), "the tap went into the field");
+        assert_eq!(field.wanted(true, true), None, "the menu owns text input while open");
+
+        let mut later = TextField::default();
+        later.input(Instant::now() - INPUT_WINDOW - Duration::from_millis(50));
+        later.notice(&notice(NoticeKind::Raise, InputType::Text));
+        assert_eq!(later.wanted(false, true), None, "a game field that takes the focus by itself stays quiet");
+    }
+
     #[test]
     fn fields_set_up_the_keyboard() {
         let text = props(&notice(NoticeKind::Raise, InputType::Text));
@@ -372,6 +492,7 @@ mod tests {
     fn text_input_follows_the_field_but_not_over_the_menu() {
         let mut field = TextField::default();
         assert_eq!(field.wanted(false, true), None);
+        field.input(Instant::now());
         field.notice(&notice(NoticeKind::Raise, InputType::Number));
         assert_eq!(field.wanted(false, true).map(|p| p.kind.0), Some(SDL_TEXTINPUT_TYPE_NUMBER.0));
         assert_eq!(field.wanted(true, true), None, "egui owns text input over the menu");
