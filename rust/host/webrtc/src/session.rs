@@ -126,7 +126,7 @@ impl Sender {
             );
             let latency = frame.latency.unwrap_or(call_latency);
             let claimed = polled.checked_sub(latency).unwrap_or(polled);
-            let claim = claims.take(frame.presentation);
+            let claim = claims.take(frame.presentation, frame.ready_at);
             let capture = monotonic(&self.last, frame.presentation.unwrap_or(claimed));
             let bytes = frame.bytes.len() as u64;
             let submitted = self.media.submit_video(VideoFrame {

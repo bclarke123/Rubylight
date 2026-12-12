@@ -2036,6 +2036,7 @@ try { throw 'synthetic check failure' } finally { Lock-Release $CheckRunLock $wr
             (d / 'result.json').write_text(json.dumps({
                 'passed': True, 'codec': codec, 'vrr': vrr, 'recovery_requests': rec,
                 'mode': mode, 'case': case, 'audio_continuous': 1, 'motion_coverage': 1.0,
+                'virtual_display': codec == 'pyrowave-hdr-444',
             }), encoding='utf-8')
         (work / 'protocol').mkdir()
         (work / 'protocol' / 'result.json').write_text(json.dumps({'passed': True, 'checks': []}), encoding='utf-8')
@@ -2049,6 +2050,9 @@ try { throw 'synthetic check failure' } finally { Lock-Release $CheckRunLock $wr
                              '--version', '6.4.1-rc.5', '--package', str(pkg), '--work', str(work),
                              '--out', str(out), '--installed'], capture_output=True, text=True)
         self.assertEqual(ok.returncode, 0, ok.stderr)
+        scope = json.loads(out.read_text(encoding='utf-8'))['end_to_end']['scope']
+        self.assertIn('virtual display for pyro-hdr', scope)
+        self.assertIn('physical desktop', scope)
         (work / 'elevated' / 'installed.json').write_text(json.dumps({
             'setup': 'rubylight-setup-6.4.1-rc.5.exe --quiet over the running host',
             'setup_exit': 0, 'reported_version': '6.4.1', 'host_sha256': host_sha,

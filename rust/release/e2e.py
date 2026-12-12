@@ -147,8 +147,10 @@ def _run_elevated_steps(steps, timeout=30):
     req_file = ELEVATED_REQUEST_DIR / 'request.json'
     res_file = ELEVATED_REQUEST_DIR / 'result.json'
     req_file.write_text(json.dumps(dict(id=req_id, steps=steps)), encoding='utf-8')
+    # schtasks writes localized console text in the Windows OEM code page.
+    # On a German system even a successful launch can contain 0x81 (ü in CP850).
     run = subprocess.run(['schtasks.exe', '/Run', '/TN', ELEVATED_TASK_NAME.replace('RubylightWebrtcE2eHost', 'ButterpolloReleaseElevated')],
-                         capture_output=True, text=True, creationflags=subprocess.CREATE_NO_WINDOW)
+                         capture_output=True, encoding='oem', errors='replace', creationflags=subprocess.CREATE_NO_WINDOW)
     if run.returncode:
         raise RuntimeError(f'ButterpolloReleaseElevated launch failed: {run.stderr or run.stdout}')
     deadline = time.monotonic() + timeout

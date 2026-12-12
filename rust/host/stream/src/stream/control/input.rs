@@ -545,7 +545,7 @@ pub(in crate::stream) fn queue_input(inputs: &mut Vec<input::Input>, event: inpu
 }
 
 /// How often an injector made without the controllers tries for them again.
-const PADS_RETRY: Duration = Duration::from_millis(100);
+const PADS_RETRY: Duration = Duration::from_millis(25);
 
 /// The controllers could not be had (the previous stream's are still closing): the stream's
 /// card says keyboard and mouse work meanwhile.

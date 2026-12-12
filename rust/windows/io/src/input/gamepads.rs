@@ -438,6 +438,13 @@ impl Gamepads {
                     .get(&id)
                     .is_some_and(|old| *old != (*kind, *capabilities))
                 {
+                    if self
+                        .attaching
+                        .contains_key(&(attach::AttachKind::DualSense, id))
+                        && !self.active.contains_key(&id)
+                    {
+                        self.states.remove(&id);
+                    }
                     if let Some(pad) = self.decks.remove(&id) {
                         self.detach_usb_pad(id, pad);
                     }
@@ -743,6 +750,14 @@ impl Gamepads {
     }
     pub(super) fn release_all(&mut self) -> Result<()> {
         let guide_slot = self.guide_override.take();
+        // Pending USB pads are absent from the attached set below. A park
+        // during attachment must discard any held controls as well.
+        self.states.retain(|id, _| {
+            self.active.contains_key(id)
+                || !self
+                    .attaching
+                    .contains_key(&(attach::AttachKind::DualSense, *id))
+        });
         let ids: BTreeSet<_> = self
             .active
             .keys()

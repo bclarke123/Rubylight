@@ -580,11 +580,11 @@ fn live_bitrate_updates_adjust_pacing_rate_and_backlog_for_owner_and_guests() {
 
     let mut owner_queue = SendQueue::new(wireless, 20_000, PERIOD, false, now);
     let mut guest_queue = SendQueue::new(capped(5_000), 20_000, PERIOD, false, now);
-    assert_eq!(owner_queue.rate(), 40_000_000);
+    assert_eq!(owner_queue.rate(), 60_000_000);
     assert_eq!(guest_queue.rate(), 22_000_000);
 
-    // ~105 KB of queued RTP fits within 50 ms at 40 Mbps (250 KB cap), but exceeds
-    // 50 ms once the live bitrate steps down to 5 Mbps (10 Mbps wireless -> 62.5 KB cap).
+    // ~105 KB of queued RTP fits within 50 ms at 60 Mbps (375 KB cap), but exceeds
+    // 50 ms once the live bitrate steps down to 5 Mbps (15 Mbps wireless -> 93.75 KB cap).
     owner_queue.note_frame(10_000);
     for _ in 0..90 {
         owner_queue.push(rtp_packet(1100));
@@ -598,7 +598,7 @@ fn live_bitrate_updates_adjust_pacing_rate_and_backlog_for_owner_and_guests() {
     sync_pacing_bitrate(&mut guest_queue, &guest.shared);
     assert_eq!(owner_queue.stream_kbps(), 5_000);
     assert_eq!(guest_queue.stream_kbps(), 5_000);
-    assert_eq!(owner_queue.rate(), 10_000_000);
+    assert_eq!(owner_queue.rate(), 15_000_000);
     assert_eq!(guest_queue.rate(), 5_500_000);
     assert!(owner_queue.backlog_exceeded());
 
@@ -610,7 +610,7 @@ fn live_bitrate_updates_adjust_pacing_rate_and_backlog_for_owner_and_guests() {
     owner.set_bitrate_kbps(30_000);
     sync_pacing_bitrate(&mut owner_queue, &owner.shared);
     sync_pacing_bitrate(&mut guest_queue, &guest.shared);
-    assert_eq!(owner_queue.rate(), 60_000_000);
+    assert_eq!(owner_queue.rate(), 90_000_000);
     assert_eq!(guest_queue.rate(), 33_000_000);
     assert!(!owner_queue.backlog_exceeded());
 }

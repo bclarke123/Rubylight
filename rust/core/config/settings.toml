@@ -1547,7 +1547,7 @@ visible_when = { ref = "keyboardOn" }
 key = "key_repeat_delay"
 part = "basics_io"
 type = "int"
-default = 500
+default = 250
 override_allowed = true
 category = "input"
 group = "Keyboard"
@@ -1561,7 +1561,7 @@ visible_when = { ref = "keyboardOn" }
 key = "key_repeat_frequency"
 part = "basics_io"
 type = "float"
-default = 24.9
+default = 30.0
 override_allowed = true
 category = "input"
 group = "Keyboard"

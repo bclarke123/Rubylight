@@ -67,6 +67,10 @@ struct State {
     retained: Vec<String>,
     /// The layout is saved to the Windows display database (see `persist`).
     persisted: bool,
+    /// Windows reported a device failure saving this exclusive layout. A save
+    /// also reapplies the mode. Do not keep doing that to a failing device.
+    /// Keep ownership of any earlier entry so it can still be restored.
+    save_device_failed: bool,
     /// The owners that layout is saved for: virtual displays made for streaming.
     /// A remote monitor or a physical display among the owners has none, and
     /// without one a save would change an entry nothing puts back.
@@ -530,7 +534,16 @@ fn settle_layout(
         && saves_layout(state, leaving)
         && let Err(error) = save()
     {
-        tracing::warn!(error = %format!("{error:#}"), "saving the stream layout for Windows to recall failed");
+        if error
+            .downcast_ref::<std::io::Error>()
+            .and_then(|e| e.raw_os_error())
+            == Some(windows::Win32::Foundation::ERROR_GEN_FAILURE.0 as i32)
+        {
+            state.save_device_failed = true;
+            tracing::warn!(error = %format!("{error:#}"), "display device failed saving the exclusive layout, suspending further live saves until the layout ends");
+        } else {
+            tracing::warn!(error = %format!("{error:#}"), "saving the stream layout for Windows to recall failed");
+        }
     }
 }
 /// Whether the layout just applied is saved. A display on its way out is still
@@ -542,7 +555,10 @@ fn settle_layout(
 /// remote monitor's, with the user's off, and Windows would recall it when the
 /// next stream's display goes.
 fn saves_layout(state: &State, leaving: Option<&str>) -> bool {
-    leaving.is_none() && state.persisted && !state.persists_for.is_empty()
+    leaving.is_none()
+        && state.persisted
+        && !state.save_device_failed
+        && !state.persists_for.is_empty()
 }
 /// A new display joins the owners: its entry is saved if it is a virtual display
 /// on a layout that saves one.

@@ -355,19 +355,21 @@ impl Lease {
     }
     /// Displays this stream's layout switched off that Windows has switched
     /// back on, such as when an exclusive-fullscreen game loses focus and
-    /// Windows recalls its saved layout for the connected displays.
-    pub fn switched_back_on(&self) -> Result<Vec<String>> {
+    /// Windows recalls its saved layout for the connected displays. Also
+    /// report whether saving that layout hit a display device failure.
+    pub fn switched_back_on(&self) -> Result<(Vec<String>, bool)> {
         // Four times a second for each stream: the lean read, not `monitors`.
         let active = crate::display::active_device_ids()?;
         let state = crate::lock_unpoisoned(state());
         let Some(before) = &state.before else {
-            return Ok(Vec::new());
+            return Ok((Vec::new(), false));
         };
-        Ok(butterpollo_media_policy::display_policy::switched_back_on(
+        let displays = butterpollo_media_policy::display_policy::switched_back_on(
             &before.nodes,
             &state.applied,
             &active,
-        ))
+        );
+        Ok((displays, state.save_device_failed))
     }
     /// Reapply the stream layout after an owned VDD is recreated, retaining the
     /// original restoration snapshot and recovery journal.
@@ -559,6 +561,7 @@ impl Drop for Lease {
         let ended = end_layout(&state, &target, saved);
         let before = state.before.take();
         state.persisted = false;
+        state.save_device_failed = false;
         state.persists_for.clear();
         state.applied.clear();
         state.key.clear();

@@ -28,6 +28,15 @@ impl Gamepads {
             });
             return Ok(());
         }
+        // A forced USB DualSense has no temporary driver slot. The latest
+        // controller state is already in self.states and will be sent on attach.
+        if self.profile == butterpollo_input_policy::input_policy::USBIP_DUALSENSE
+            && self
+                .attaching
+                .contains_key(&(attach::AttachKind::DualSense, id))
+        {
+            return Ok(());
+        }
         let buttons = profile_button_word(self.profiles.get(&id).copied(), buttons);
         let buttons = self.profile_buttons(id, buttons);
         self.backend

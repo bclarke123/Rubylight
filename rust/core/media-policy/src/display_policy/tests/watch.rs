@@ -395,6 +395,46 @@ fn a_display_the_exclusive_layout_switched_off_is_put_back_off_after_it_settles(
 }
 
 #[test]
+fn a_failed_layout_save_bounds_even_refused_reapplies_for_each_returning_monitor() {
+    use std::time::{Duration, Instant};
+    let start = Instant::now();
+    let mut watch = LayoutWatch::default();
+    let monitor = vec!["monitor".to_owned()];
+    let tv = vec!["tv".to_owned()];
+    let settled = |watch: &mut LayoutWatch, ids: &[String], seconds, secure| {
+        let now = start + Duration::from_secs(seconds);
+        assert_eq!(
+            watch.observe_after_device_failure(ids, now, secure),
+            LayoutAction::Wait
+        );
+        watch.observe_after_device_failure(ids, now + LayoutWatch::SETTLE, secure)
+    };
+    for s in [0, 3, 6] {
+        assert_eq!(settled(&mut watch, &monitor, s, true), LayoutAction::Wait);
+    }
+    // #263: Windows turns the monitor back on, then refuses the layout.
+    for s in [9, 12] {
+        assert_eq!(
+            settled(&mut watch, &monitor, s, false),
+            LayoutAction::Reapply {
+                displays: monitor.clone(),
+                kept_now: vec![]
+            }
+        );
+        watch.failed(start + Duration::from_secs(s) + LayoutWatch::SETTLE);
+    }
+    assert_eq!(
+        settled(&mut watch, &["monitor".into(), "tv".into()], 15, false),
+        LayoutAction::Reapply {
+            displays: tv,
+            kept_now: monitor.clone()
+        }
+    );
+    assert_eq!(watch.kept(), monitor);
+    assert_eq!(settled(&mut watch, &monitor, 18, false), LayoutAction::Wait);
+}
+
+#[test]
 fn a_monitor_that_keeps_coming_back_is_left_on() {
     use std::time::{Duration, Instant};
     let start = Instant::now();

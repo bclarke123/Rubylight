@@ -95,6 +95,8 @@ impl Drop for ShutdownEvent {
 // SAFETY: `SetEvent`/`CloseHandle` are thread-safe kernel calls on the owned
 // handle, and none needs `&mut self`.
 unsafe impl Send for ShutdownEvent {}
+// SAFETY: `SetEvent`/`CloseHandle` are thread-safe kernel calls on the owned
+// handle, and none needs `&mut self`.
 unsafe impl Sync for ShutdownEvent {}
 
 /// Decoded top-down 32bpp BGRA poster image ready for GDI `StretchDIBits`.
@@ -600,9 +602,11 @@ mod tests {
         // SAFETY: `shutdown` owns the event until this test ends; zero timeout only reads it.
         assert_ne!(unsafe { WaitForSingleObject(shutdown.0, 0) }, WAIT_OBJECT_0);
         shutdown.set();
+        // SAFETY: `shutdown` owns the event until this test ends; zero timeout only reads it.
         assert_eq!(unsafe { WaitForSingleObject(shutdown.0, 0) }, WAIT_OBJECT_0);
         // Manual-reset: a second waiter (e.g. a late Drop after the worker
         // exited) still sees the latched signal instead of blocking.
+        // SAFETY: `shutdown` owns the event until this test ends; zero timeout only reads it.
         assert_eq!(unsafe { WaitForSingleObject(shutdown.0, 0) }, WAIT_OBJECT_0);
     }
 

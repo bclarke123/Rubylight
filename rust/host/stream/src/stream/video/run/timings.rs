@@ -359,11 +359,13 @@ impl TimingsWindow {
             present_to_send_mean_ms = ms("present_to_send_mean_ms"),
             present_to_send_p99_ms = ms("present_to_send_p99_ms"),
             present_to_sent_ms = %stage("present_to_sent"),
+            stage_delivery_ms = %stage("delivery"),
             stage_capture_ms = %stage("capture"),
             stage_hold_ms = %stage("hold"),
             stage_claim_ms = %stage("claim"),
             stage_convert_ms = %stage("convert"),
-            stage_encode_ms = %stage("encode"),
+            stage_encode_hw_ms = %stage("encode_hw"),
+            stage_collect_ms = %stage("collect"),
             stage_queue_ms = %stage("queue"),
             stage_packetize_ms = %stage("packetize"),
             stage_send_queue_ms = %stage("send_queue"),
@@ -623,10 +625,12 @@ mod tests {
         let stamps = Claim {
             key: at(0),
             presented: at(0),
+            detected: at(0),
             acquired: at(100),
             published: at(150),
             claimed: at(200),
             submitted: at(700),
+            ready: at(700),
         }
         .sent(at(1000), at(1100), at(1500), at(2000));
         {

@@ -326,14 +326,20 @@ impl Prepared {
         let Some(arrangement) = &self._arrangement else {
             return Ok(());
         };
-        let switched_on = match arrangement.switched_back_on() {
+        let (switched_on, save_device_failed) = match arrangement.switched_back_on() {
             Ok(switched_on) => switched_on,
             Err(error) => {
                 self.machine.layout_watch.failed(now);
                 return Err(error);
             }
         };
-        let (displays, kept_now) = match self.machine.layout_watch.observe(&switched_on, now) {
+        let watch = &mut self.machine.layout_watch;
+        let action = if save_device_failed {
+            watch.observe_after_device_failure(&switched_on, now, secure)
+        } else {
+            watch.observe(&switched_on, now)
+        };
+        let (displays, kept_now) = match action {
             LayoutAction::Wait => return Ok(()),
             LayoutAction::Reapply { displays, kept_now } => (displays, kept_now),
         };
@@ -352,7 +358,8 @@ impl Prepared {
         tracing::info!(displays = ?displays, kept_on = ?self.machine.layout_watch.kept(), "displays the stream layout switched off came back on; reapplying it");
         let result = arrangement.reapply(&self.output, &retained);
         match &result {
-            Ok(()) => self.machine.layout_watch.reapplied(&displays, now),
+            Ok(()) if !save_device_failed => self.machine.layout_watch.reapplied(&displays, now),
+            Ok(()) => {}
             Err(_) => self.machine.layout_watch.failed(now),
         }
         result

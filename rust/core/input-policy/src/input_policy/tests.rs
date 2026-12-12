@@ -467,21 +467,21 @@ fn key_repeat_delay_follows_vibepollo() {
         Policy::resolve(&config).unwrap().repeat_delay
     };
     assert_eq!(delay("0"), None);
-    assert_eq!(delay("-5"), Some(Duration::from_millis(500)));
+    assert_eq!(delay("-5"), Some(Duration::from_millis(250)));
     assert_eq!(delay("250"), Some(Duration::from_millis(250)));
     assert_eq!(delay("999999"), Some(Duration::from_millis(60000)));
     assert_eq!(
         Policy::resolve(&Config::default()).unwrap().repeat_delay,
-        Some(Duration::from_millis(500))
+        Some(Duration::from_millis(250))
     );
 }
 #[test]
-fn the_absolute_left_release_delay_is_fixed_at_ten_milliseconds() {
+fn the_absolute_left_release_delay_is_fixed_at_two_milliseconds() {
     assert_eq!(
         Policy::resolve(&Config::default())
             .unwrap()
             .left_release_delay,
-        Duration::from_millis(10)
+        Duration::from_millis(2)
     );
 }
 #[test]
@@ -490,7 +490,7 @@ fn key_repeat_frequency_cannot_overflow_the_repeat_timer() {
         let config = Config::parse(&format!("key_repeat_frequency={value}\n")).unwrap();
         Policy::resolve(&config).unwrap().repeat_period
     };
-    let default = Duration::from_secs_f64(1.0 / 24.9);
+    let default = Duration::from_secs_f64(1.0 / 30.0);
     for value in ["0", "1e-30", "5e-324", "NaN", "inf", "-1", "1001"] {
         assert_eq!(period(value), default, "{value}");
     }

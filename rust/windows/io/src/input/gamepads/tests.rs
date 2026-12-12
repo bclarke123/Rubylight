@@ -486,6 +486,48 @@ fn state(id: u16, active: u16) -> Event {
     }
 }
 
+#[test]
+fn forced_dualsense_remembers_only_the_latest_state_while_attaching() {
+    let mut pads = scripted_pads();
+    pads.profile = butterpollo_input_policy::input_policy::USBIP_DUALSENSE;
+    pads.attaching.insert((attach::AttachKind::DualSense, 0), 1);
+    pads.apply(&state(0, 1)).unwrap();
+    let held = Event::Controller {
+        id: 0,
+        active: 1,
+        buttons: 0x1000,
+        left_trigger: 55,
+        right_trigger: 32,
+        sticks: [12, -34, 56, -78],
+    };
+    pads.apply(&held).unwrap();
+    assert!(pads.active.is_empty());
+    assert_eq!(pads.initial_dualsense_state(0), Some(held));
+    pads.apply(&state(0, 1)).unwrap();
+    assert_eq!(pads.initial_dualsense_state(0), Some(state(0, 1)));
+    pads.release_all().unwrap();
+    assert!(pads.initial_dualsense_state(0).is_none());
+    pads.apply(&state(0, 1)).unwrap();
+    pads.apply(&state(0, 0)).unwrap();
+    assert!(pads.initial_dualsense_state(0).is_none());
+    assert!(pads.attaching.is_empty());
+}
+
+#[test]
+fn forced_dualsense_still_reports_a_failed_attach() {
+    let mut pads = scripted_pads();
+    pads.profile = butterpollo_input_policy::input_policy::USBIP_DUALSENSE;
+    pads.test_attach_hook = Some(std::sync::Arc::new(|_, _| anyhow::bail!("attach failed")));
+    pads.apply(&state(0, 1)).unwrap();
+    let deadline = Instant::now() + std::time::Duration::from_secs(5);
+    while !pads.attach_ready() && Instant::now() < deadline {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert!(pads.finish_attaches().is_err());
+    assert!(pads.apply(&state(0, 1)).is_err());
+    assert!(pads.initial_dualsense_state(0).is_none());
+}
+
 fn device_removed_error() -> anyhow::Error {
     anyhow::Error::new(windows::core::Error::from_hresult(
         windows::Win32::Foundation::ERROR_DEVICE_REMOVED.to_hresult(),

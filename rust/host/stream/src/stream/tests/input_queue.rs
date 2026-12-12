@@ -505,19 +505,19 @@ fn an_injector_without_controllers_retries_on_its_interval_and_replays_what_wait
     wait.hold(&mut inputs);
     assert_eq!(inputs, [moved]);
     let mut tries = 0;
-    let none = wait.retry(after(50), || {
+    let none = wait.retry(after(12), || {
         tries += 1;
         Ok(())
     });
     assert!(none.is_none());
     assert_eq!(tries, 0, "not before the interval");
-    let refused = wait.retry(after(100), || {
+    let refused = wait.retry(after(25), || {
         tries += 1;
         anyhow::bail!("the previous stream's controllers are closing")
     });
     assert!(refused.is_none());
-    assert_eq!(wait.retry_at(), Some(after(200)));
-    let held = wait.retry(after(200), || {
+    assert_eq!(wait.retry_at(), Some(after(50)));
+    let held = wait.retry(after(50), || {
         tries += 1;
         Ok(())
     });

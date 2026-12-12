@@ -23,10 +23,12 @@ export interface StageTimings {
   frames: number;
   window_seconds: number;
   capture: StageTiming;
+  delivery: StageTiming;
   hold: StageTiming;
   claim: StageTiming;
   convert: StageTiming;
-  encode: StageTiming;
+  encode_hw: StageTiming;
+  collect: StageTiming;
   queue: StageTiming;
   packetize: StageTiming;
   send_queue: StageTiming;

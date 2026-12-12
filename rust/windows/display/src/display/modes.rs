@@ -243,6 +243,15 @@ pub(super) type Timing = (u32, u32, u32);
 pub fn timing_matches(requested: (u32, u32, u32), actual: (u32, u32, u32)) -> bool {
     (requested.0, requested.1) == (actual.0, actual.1) && requested.2.abs_diff(actual.2) <= 500
 }
+/// Whether a timing re-read after an operation still shows the timing read
+/// before it: a settle that retimed the display drifts, a read that only
+/// became possible (or impossible) also counts, and two failed reads do not.
+pub(super) fn timing_drifted(before: Option<Timing>, after: Option<Timing>) -> bool {
+    match (before, after) {
+        (Some(before), Some(after)) => !timing_matches(before, after),
+        (before, after) => before != after,
+    }
+}
 pub(super) fn format_timing((width, height, rate): Timing) -> String {
     format!("{width}x{height}@{:.3}", f64::from(rate) / 1000.)
 }
@@ -452,6 +461,24 @@ mod tests {
             (1920, 1080, 120_000)
         ));
         assert_eq!(format_timing((3840, 2160, 59_940)), "3840x2160@59.940");
+    }
+    #[test]
+    fn a_settle_that_retimes_the_display_is_detected_as_drift() {
+        let applied = Some((3840, 2160, 1_000_000));
+        // Untouched, and the same mode read back as a rational rate: no drift.
+        assert!(!timing_drifted(applied, applied));
+        assert!(!timing_drifted(
+            Some((1920, 1080, 60_000)),
+            Some((1920, 1080, 59_940))
+        ));
+        // Windows put its saved 60 Hz mode back, or another size: drift.
+        assert!(timing_drifted(applied, Some((3840, 2160, 60_000))));
+        assert!(timing_drifted(applied, Some((2560, 1440, 1_000_000))));
+        // A read that became possible or impossible across the settle counts,
+        // two failed reads do not.
+        assert!(timing_drifted(None, applied));
+        assert!(timing_drifted(applied, None));
+        assert!(!timing_drifted(None, None));
     }
     #[test]
     fn offered_rates_list_each_refresh_of_the_requested_size_once() {

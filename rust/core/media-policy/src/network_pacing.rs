@@ -9,7 +9,7 @@ pub fn route_is_wireless(host_route_wireless: bool, client_wireless: bool) -> bo
 }
 
 /// The route ceiling, before startup and loss-responsive pacing. Wired/unknown
-/// routes allow up to 800 Mbps. Confirmed Wi-Fi retains twice the
+/// routes allow up to 800 Mbps. Confirmed Wi-Fi retains three times the
 /// encoder bitrate, allowing at least 25% headroom above packetized demand.
 /// Explicit limits retain the stream-bitrate floor, subject to the physical link.
 pub fn rate_bps(

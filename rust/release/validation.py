@@ -53,13 +53,15 @@ protocol = json.loads((work / 'protocol' / 'result.json').read_text())
 assert protocol['passed'], 'a protocol check failed'
 
 host_sha256 = sha(args.package / 'butterpollo.exe')
+virtual_cases = [s.get('case') or s['codec'] for s in streams if s.get('virtual_display')]
+capture = ('WGC captured a virtual display for ' + ', '.join(virtual_cases) + ' and the physical desktop for the other cases.'
+           if virtual_cases else 'WGC captured the physical desktop without display mode or HDR changes.')
 validation = dict(
     version=version, host_sha256=host_sha256,
     checked_at_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),
     end_to_end=dict(
-        scope='Packaged host with an isolated profile; the independent moonlight-common-c client pairs over loopback '
-              'with a PIN, launches over encrypted RTSP and decodes video and audio. WGC capture of the physical '
-              'desktop; no virtual display, display-mode or HDR change.',
+        scope='The independent moonlight-common-c client pairs with the isolated packaged host over loopback '
+              'using a PIN, launches over encrypted RTSP and decodes video and audio. ' + capture,
         streams=streams, protocol_checks=protocol['checks'], skipped_streams=sorted(skipped),
         skipped_for_display=[dict(case=s['case'], reason=s['skipped']) for s in display_skips]),
     installed=args.installed, check_seconds=args.seconds,

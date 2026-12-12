@@ -3,7 +3,7 @@
 
 use super::modes::{
     ModeOutcome, Timing, current_timing, format_timing, lists_rate, mode_outcome, offered_rates,
-    refresh_retry, supported_modes, timing_matches,
+    refresh_retry, supported_modes, timing_drifted, timing_matches,
 };
 use super::rubylight_vdd::{self, Control};
 use super::topology::{Route, activate_target, is_rubylight_monitor, is_virtual_monitor};
@@ -223,7 +223,7 @@ impl VirtualDisplay {
                 routes.extend(duplicated.iter().map(|m| (m.adapter, m.target)));
                 if duplicated.is_some() || connected(&routes) {
                     let since = *connected_since.get_or_insert_with(Instant::now);
-                    if since.elapsed() >= Duration::from_secs(1) {
+                    if since.elapsed() >= Duration::from_millis(250) {
                         next_check = Instant::now() + Duration::from_secs(1);
                         match activate_target(&routes) {
                             Ok(Some(kept_timings)) => {
@@ -383,6 +383,16 @@ impl VirtualDisplay {
     /// user is free to change displays without a stream overriding them.
     pub(super) fn finish_hotplug(&mut self, stage: &str) -> Result<()> {
         if self.startup_protection.is_some() {
+            // Refresh the owned display's name first: on a recovery retry it
+            // may be stale, and applying the mode under it could retime
+            // whatever display now bears that name. The stream's mode then
+            // goes on before the settle, so protection applies retain the
+            // owned path already at that mode instead of the timing Windows
+            // chose on arrival; what the settle still retimes is put back
+            // below.
+            self.refresh_name()?;
+            self.apply_mode(stage);
+            let before_settle = current_timing(&self.name).ok();
             let owned = self.hotplug_monitor()?.clone();
             let skip_settle = self.options.skip_hotplug_settle;
             let protection = self.startup_protection.as_mut().unwrap();
@@ -397,8 +407,16 @@ impl VirtualDisplay {
             }
             self.refresh_name()?;
             self.startup_protection = None;
+            // Re-apply only on a positive post-settle read that drifted: a
+            // failed read leaves the pre-settle apply standing instead of
+            // clobbering its outcome with an unknown-mode retry.
+            let after_settle = current_timing(&self.name).ok();
+            if after_settle.is_some() && timing_drifted(before_settle, after_settle) {
+                self.apply_mode(stage);
+            }
+        } else {
+            self.apply_mode(stage);
         }
-        self.apply_mode(stage);
         Ok(())
     }
     /// Set the stream's mode on the display. The driver offers it, but

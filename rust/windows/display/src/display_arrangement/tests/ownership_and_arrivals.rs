@@ -138,6 +138,32 @@ fn saves_with_mutated(state: &mut State, leaving: Option<&str>, mutated: bool) -
     saved.get()
 }
 #[test]
+fn a_device_failure_stops_live_saves_but_keeps_the_restoration_entry() {
+    let mut state = saving_state("a");
+    assert!(saves(&mut state, None));
+    let desired = vec![node("a", true, true), node("physical", false, false)];
+    settle_layout(&mut state, desired, None, &[], true, || {
+        Err(std::io::Error::from_raw_os_error(31).into())
+    });
+    assert!(applied_primary_for(&state.applied, "a"));
+    // The monitor came back. A live reapply must not repeat the failed save.
+    for _ in 0..7 {
+        assert!(!saves(&mut state, None));
+    }
+    assert!(release_owner(&mut state, "a").saved);
+    assert!(saves(&mut saving_state("a"), None));
+}
+
+#[test]
+fn a_refused_save_on_the_secure_desktop_remains_retryable() {
+    let mut state = saving_state("a");
+    settle_layout(&mut state, Vec::new(), None, &[], true, || {
+        Err(std::io::Error::from_raw_os_error(5).into())
+    });
+    assert!(saves(&mut state, None));
+}
+
+#[test]
 fn noop_layout_skips_save_current_and_detects_active_or_position_changes() {
     let mut state = saving_state("a");
     assert!(

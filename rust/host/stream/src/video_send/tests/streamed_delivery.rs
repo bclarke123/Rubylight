@@ -48,10 +48,12 @@ fn only_a_streamed_frames_first_unit_takes_the_pictures_claim() {
     claims.push(Claim {
         key: now,
         presented: now,
+        detected: now,
         acquired: now,
         published: now,
         claimed: now,
         submitted: now,
+        ready: now,
     });
     let mut first = slice(0, 1, 1);
     first.presentation = Some(now);
@@ -282,10 +284,12 @@ fn a_streamed_frame_goes_out_in_order_and_is_timed_once() {
     claims.push(Claim {
         key,
         presented: key,
+        detected: key,
         acquired: key,
         published: key,
         claimed: key,
         submitted: key,
+        ready: key,
     });
     let mut first = slice(0, 20, 1);
     first.presentation = Some(key);
@@ -410,10 +414,12 @@ fn a_frame_cut_off_after_its_first_block_leaves_no_stats_or_timing_behind() {
         claims.push(Claim {
             key,
             presented: key,
+            detected: key,
             acquired: key,
             published: key,
             claimed: key,
             submitted: key,
+            ready: key,
         });
     }
     let addr = receiver.local_addr().unwrap();
@@ -468,10 +474,12 @@ fn a_streamed_frame_lost_in_its_first_block_stops_and_is_not_stamped() {
     claims.push(Claim {
         key,
         presented: key,
+        detected: key,
         acquired: key,
         published: key,
         claimed: key,
         submitted: key,
+        ready: key,
     });
     let addr = receiver.local_addr().unwrap();
     let mut first = slice(0, 20, 1);

@@ -78,6 +78,29 @@ impl LayoutWatch {
     }
     /// Record a check of the displays that came back on.
     pub fn observe(&mut self, switched_on: &[String], now: std::time::Instant) -> LayoutAction {
+        self.observe_returns(switched_on, now, false)
+    }
+    /// Once the display device fails a save, count attempts even if a reapply
+    /// fails too (#263). Otherwise every refusal excuses the next attempt and
+    /// we can cycle the capture output indefinitely. Wait out the secure desktop.
+    pub fn observe_after_device_failure(
+        &mut self,
+        switched_on: &[String],
+        now: std::time::Instant,
+        secure: bool,
+    ) -> LayoutAction {
+        if secure {
+            self.since = None;
+            return LayoutAction::Wait;
+        }
+        self.observe_returns(switched_on, now, true)
+    }
+    fn observe_returns(
+        &mut self,
+        switched_on: &[String],
+        now: std::time::Instant,
+        count_attempts: bool,
+    ) -> LayoutAction {
         let displays: Vec<String> = switched_on
             .iter()
             .filter(|display| !self.kept.contains(display))
@@ -94,7 +117,7 @@ impl LayoutWatch {
         self.since = None;
         self.returns
             .retain(|(_, at)| now.duration_since(*at) < Self::RETURN_WINDOW);
-        let excused = self.excused(now);
+        let excused = !count_attempts && self.excused(now);
         let (kept_now, displays): (Vec<String>, Vec<String>) =
             displays.into_iter().partition(|display| {
                 !excused
@@ -102,6 +125,10 @@ impl LayoutWatch {
                         >= Self::RETURNS
             });
         self.kept.extend(kept_now.iter().cloned());
+        if count_attempts {
+            self.returns
+                .extend(displays.iter().map(|d| (d.clone(), now)));
+        }
         LayoutAction::Reapply { displays, kept_now }
     }
     /// The layout was put back for `displays`; a refused attempt, or one after

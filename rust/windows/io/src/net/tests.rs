@@ -708,8 +708,10 @@ fn a_segmentation_failure_disables_offload_only_until_the_next_frame() {
         classify_segmented_error(WSAEMSGSIZE),
         SegmentedFailure::DisableOffload
     );
-    let mut batch = Batch::default();
-    batch.offload = false;
+    let mut batch = Batch {
+        offload: false,
+        ..Default::default()
+    };
     batch.begin_frame(std::time::Duration::from_millis(20));
     assert!(batch.offload, "segmentation re-engages at the next frame");
     batch.offload = false;

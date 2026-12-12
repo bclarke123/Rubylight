@@ -264,13 +264,13 @@ impl Policy {
             keybindings.entry(0xa5).or_insert(0x5b);
         }
         let repeat_period =
-            butterpollo_config::config::number_text(config.get("key_repeat_frequency", "24.9"))
+            butterpollo_config::config::number_text(config.get("key_repeat_frequency", "30"))
                 .parse::<f64>()
                 .ok()
                 .filter(|f| f.is_finite() && (0.0..=1000.0).contains(f))
                 .and_then(|frequency| {
                     Duration::try_from_secs_f64(
-                        1.0 / if frequency == 0.0 { 24.9 } else { frequency },
+                        1.0 / if frequency == 0.0 { 30.0 } else { frequency },
                     )
                     .ok()
                 })
@@ -280,7 +280,7 @@ impl Policy {
                         "key_repeat_frequency",
                         config.get("key_repeat_frequency", ""),
                     );
-                    Duration::from_secs_f64(1.0 / 24.9)
+                    Duration::from_secs_f64(1.0 / 30.0)
                 });
         Ok(Self {
             keyboard: config.boolean("keyboard", true),
@@ -301,13 +301,13 @@ impl Policy {
             // value keeps the default. Clamping 0 to an immediate repeat
             // typed two or three characters per tap for imported profiles
             // that had turned repeat off.
-            repeat_delay: match config.integer("key_repeat_delay", 500) {
+            repeat_delay: match config.integer("key_repeat_delay", 250) {
                 0 => None,
-                ms if ms < 0 => Some(Duration::from_millis(500)),
+                ms if ms < 0 => Some(Duration::from_millis(250)),
                 ms => Some(Duration::from_millis(ms.min(60000) as u64)),
             },
             repeat_period,
-            left_release_delay: Duration::from_millis(10),
+            left_release_delay: Duration::from_millis(2),
             back_button_timeout: None,
             back_grips: BACK_GRIP_KEYS.map(|key| grip_target(key, config.get(key, "none"))),
             steam_deck: deck_pad(config.get("steam_deck_controller", "auto")),

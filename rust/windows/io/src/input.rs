@@ -121,7 +121,7 @@ pub fn capabilities(config: &butterpollo_config::config::Config) -> u32 {
 /// Minimum hold duration for zero-gap synthetic key taps (e.g. Xbox Moonlight's on-screen
 /// keyboard sending `KeyDown` + `KeyUp` back-to-back with 0 ms delay), ensuring frame-polled
 /// games and overlays (`GetAsyncKeyState`, DirectInput, VHF HID) observe the press.
-const DEFAULT_SYNTHETIC_TAP_HOLD: Duration = Duration::from_millis(25);
+const DEFAULT_SYNTHETIC_TAP_HOLD: Duration = Duration::from_millis(12);
 /// Releases arriving faster than this after key-down cannot come from a physical switch
 /// and are treated as programmatic zero-gap taps.
 const SYNTHETIC_TAP_THRESHOLD: Duration = Duration::from_millis(5);

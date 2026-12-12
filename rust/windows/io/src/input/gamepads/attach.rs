@@ -112,6 +112,38 @@ impl Gamepads {
         }
     }
 
+    /// A client may only send changes. Seed a newly attached pad with the
+    /// current controls, including Back-to-Home, without replaying old presses.
+    pub(super) fn initial_dualsense_state(&mut self, id: u16) -> Option<Event> {
+        let guide = self.guide_override == Some(id);
+        let mut state = if let Some((event, back)) = self.states.get_mut(&id) {
+            let mut state = event.clone();
+            if let Event::Controller { buttons, .. } = &mut state {
+                *buttons = back.update(
+                    *buttons,
+                    self.started.elapsed(),
+                    self.policy.back_button_timeout,
+                );
+            }
+            state
+        } else if guide {
+            Event::Controller {
+                id,
+                active: 1 << id,
+                buttons: 0,
+                left_trigger: 0,
+                right_trigger: 0,
+                sticks: [0; 4],
+            }
+        } else {
+            return None;
+        };
+        if guide && let Event::Controller { buttons, .. } = &mut state {
+            *buttons |= butterpollo_input_policy::guide_hotkey::GUIDE_BUTTON_BIT;
+        }
+        Some(state)
+    }
+
     /// Applies any USB/IP pads whose background attachment finished since the last tick.
     pub(super) fn finish_attaches(&mut self) -> Result<()> {
         use butterpollo_input_policy::input_policy::{
@@ -195,6 +227,9 @@ impl Gamepads {
                     if let Some(wake) = &self.wake {
                         pad.set_wake(std::sync::Arc::clone(wake));
                     }
+                    if let Some(state) = self.initial_dualsense_state(id) {
+                        pad.apply(&state);
+                    }
                     self.dualsenses.insert(id, pad);
                     self.queue_motion_request(id);
                     self.warnings.clear("input_dualsense");
@@ -208,6 +243,7 @@ impl Gamepads {
                     self.dualsense_failed.insert(id);
                     self.warnings.set("input_dualsense", format!("DualSense waveform haptics unavailable ({error:#}). Install usbip-win2 on the host and reconnect. Automatic controller selection keeps ordinary rumble and adaptive triggers through the VHF driver."));
                     if forced {
+                        self.states.remove(&id);
                         forced_error.get_or_insert(error);
                     }
                 }

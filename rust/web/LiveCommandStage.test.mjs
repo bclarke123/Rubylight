@@ -21,7 +21,7 @@ const source = name => readFileSync(new URL(`./src/${name}`, import.meta.url), '
 const timing = mean_ms => ({ mean_ms, p95_ms: mean_ms * 1.5, p99_ms: mean_ms * 2 });
 const stages = (changes = {}) => ({
   frames: 600, window_seconds: 5, capture: timing(0.4), hold: timing(0.1), claim: timing(0.1), convert: timing(0.3),
-  encode: timing(2.2), queue: timing(0.2), packetize: timing(0.1), send_queue: timing(0.2), send: timing(0.3),
+  encode_hw: timing(0.2), collect: timing(2.0), queue: timing(0.2), packetize: timing(0.1), send_queue: timing(0.2), send: timing(0.3),
   present_to_sent: timing(3.9), moonlight_host: timing(3.2), ...changes,
 });
 const stream = (changes = {}) => ({

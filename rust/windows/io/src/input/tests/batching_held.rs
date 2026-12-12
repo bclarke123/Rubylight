@@ -598,7 +598,7 @@ fn xbox_moonlight_zero_gap_fkey_tap_holds_for_minimum_pulse_and_preserves_chords
     );
     assert!(injector.keys.is_empty());
 
-    // 3. Rapid double-tap of F5 before 25 ms flushes the first release before re-pressing.
+    // 3. Rapid double-tap of F5 before 12 ms flushes the first release before re-pressing.
     assert!(
         injector
             .apply_all(&[

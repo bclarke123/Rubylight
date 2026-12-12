@@ -146,10 +146,12 @@ mod tests {
         let us = |n: u64| epoch + Duration::from_micros(base + n);
         Stamps {
             presented: us(0),
+            detected: us(0),
             acquired: us(150),
             published: us(200),
             claimed: us(260),
             submitted: us(500),
+            ready: us(500),
             encoded: us(2_900),
             packetized: us(3_000),
             prepared: us(3_100),

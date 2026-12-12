@@ -1261,8 +1261,8 @@ Every setting in the console, with its key and the default an unset key uses, in
 | Keyboard: Keyboard layout | `keyboard_layout` | `client` | Layout used to translate incoming keys to scan codes. Use client to match the device, us for US English, or an 8-digit Windows layout ID. |
 | Keyboard: Send hardware scan codes | `always_send_scancodes` | `true` | Send physical key scan codes instead of virtual keys, which many games require. Turn off only if a device types wrong characters. |
 | Keyboard: Right Alt as Windows key | `key_rightalt_to_key_win` | `false` | Map the right Alt key to the Windows key for devices without one. Disables right Alt / AltGr typing. |
-| Keyboard: Key repeat delay | `key_repeat_delay` | `500` ms | Delay in milliseconds before a held key starts repeating. Set to 0 to disable key repeat. |
-| Keyboard: Key repeat rate | `key_repeat_frequency` | `24.9` Hz | Number of repeats per second while holding a key. Decimals allowed; 0 uses the default. |
+| Keyboard: Key repeat delay | `key_repeat_delay` | `250` ms | Delay in milliseconds before a held key starts repeating. Set to 0 to disable key repeat. |
+| Keyboard: Key repeat rate | `key_repeat_frequency` | `30.0` Hz | Number of repeats per second while holding a key. Decimals allowed; 0 uses the default. |
 | Keyboard: Auto-open device keyboard | `keyboard_follows_focus` | `true` | Automatically open the client's on-screen keyboard when a text field is focused on this PC and hide it afterward. |
 | Keyboard: Send text context for suggestions | `text_input_surrounding_text` | `false` | Share text around the cursor with the client's keyboard for autocomplete. Never reads password fields. |
 | Mouse, pen and touch: Touch input mode | `touch_mode` | `client` (Native touch) | Send client touch input directly to Windows, or emulate a mouse or trackpad for games that lack touch support. Requires Native pen and touch. |

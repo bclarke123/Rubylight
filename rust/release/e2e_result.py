@@ -245,7 +245,7 @@ def evaluate(client, rc, codec, mode, vrr=False, tone_log='', host_frames=None, 
     integrity, integrity_failures = capture_integrity(
         host_log, requested_capture, requested_source,
         virtual_display=virtual_display, virtual_display_refresh=virtual_display_refresh, stream_fps=fps)
-    result.update(integrity)
+    result.update(integrity, virtual_display=virtual_display)
     failures.extend(integrity_failures)
     if recovery:
         # Reported for comparison between releases, not judged here. With the

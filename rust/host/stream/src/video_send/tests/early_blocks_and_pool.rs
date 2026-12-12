@@ -91,7 +91,11 @@ fn a_whole_frame_sent_block_by_block_arrives_whole_and_is_timed_once() {
     );
     let receiver = UdpSocket::bind("127.0.0.1:0").unwrap();
     receiver.set_read_timeout(Some(WAIT)).unwrap();
-    // Slow enough that the receive buffer never overflows.
+    // Keep room for the whole frame (600 data packets plus parity) even if
+    // the test reader is descheduled until after the sender has finished.
+    socket2::SockRef::from(&receiver)
+        .set_recv_buffer_size(4 << 20)
+        .unwrap();
     let mut config = fixture.host.config.read().unwrap().clone();
     config
         .values
@@ -112,10 +116,12 @@ fn a_whole_frame_sent_block_by_block_arrives_whole_and_is_timed_once() {
     claims.push(Claim {
         key: now,
         presented: now,
+        detected: now,
         acquired: now,
         published: now,
         claimed: now,
         submitted: now,
+        ready: now,
     });
     let mut picture = keyframe(600);
     picture.presentation = Some(now);
@@ -461,6 +467,7 @@ fn gf16_frame_past_four_blocks_sends_early_blocks_without_panic_and_prerecords_l
         reencoded: false,
         frame_cap_target: None,
         latency: None,
+        ready_at: None,
         presentation: None,
     };
 

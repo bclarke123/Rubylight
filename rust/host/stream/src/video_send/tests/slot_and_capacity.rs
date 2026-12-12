@@ -12,10 +12,12 @@ fn each_queued_frame_carries_its_pictures_claim_and_repeats_carry_none() {
         Claim {
             key: at,
             presented: at,
+            detected: at,
             acquired: at,
             published: at,
             claimed: at,
             submitted: at,
+            ready: at,
         }
     };
     let mut claims = Claims::default();
@@ -48,7 +50,7 @@ fn each_queued_frame_carries_its_pictures_claim_and_repeats_carry_none() {
         }
         assert_eq!(seen, [Some(claim(1)), None, Some(claim(2))]);
         let mut claims = producer.join().unwrap();
-        assert_eq!(claims.take(Some(claim(2).key)), None);
+        assert_eq!(claims.take(Some(claim(2).key), None), None);
     });
 }
 
