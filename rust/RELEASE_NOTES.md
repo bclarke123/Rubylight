@@ -8,15 +8,30 @@ Rubylight, called Butterpollo until rc.29, is written in Rust: host, native help
 
 ## New in 7.8.7
 
-Rubylight now keeps held controls while a virtual USB DualSense connects. Help & diagnostics gives you more specific checks when motion stutters or input feels delayed.
+Rubylight 7.8.7 limits display changes after a Windows device failure and picks up controls held while a virtual USB DualSense connects. Help & diagnostics now tells you where to look when a stream says 60 fps but motion still stutters.
+
+#### What's new
+
+- **A closer look at stutter ([#267](https://github.com/RamazanKara/Rubylight/issues/267)).** The log analysis in **Help & diagnostics** now tells you when the game or desktop produced too few new pictures and when capture from a virtual display fell behind. Repeated pictures can keep the stream counter at 60 fps while the game looks choppy. The report suggests what to check during play, including the game's frame cap and the display refresh rate.
+- **A separate diagnosis for network delay.** When video backs up and Rubylight lowers the bitrate, the report now explains why you can feel input lag even if every packet gets through. It suggests pausing other transfers and comparing the same scene.
 
 #### Fixes
 
-- If Windows reports a device failure while saving an exclusive virtual display layout, Rubylight stops repeating the save and limits attempts to switch a returning monitor back off. The stream card warns you if the monitor stays on.
-- When you select the USB DualSense profile, buttons and sticks held during connection now take effect as soon as the controller is ready.
-- The log analysis now shows when the game, desktop or virtual display delivered fewer frames than the stream could show.
-- A growing network queue now gets its own explanation. Previously the console reported packet loss even when the log only showed rising delay.
-- When packets do go missing, the suggested checks now cover Ethernet as well as Wi-Fi.
+- **A monitor that keeps coming back on during an exclusive stream ([#263](https://github.com/RamazanKara/Rubylight/issues/263)).** If Windows reports a device failure while saving the exclusive display layout, Rubylight stops repeating the save. It limits attempts to switch a returning monitor back off and warns you on the stream card if it stays on. Your display choice and desktop recovery information are preserved.
+- **Held controls work as soon as the USB DualSense connects ([Nightjar #346](https://github.com/RamazanKara/nightjar/issues/346)).** With the USB DualSense profile selected, you no longer have to let go and press again if you were holding a button, trigger or stick while Windows was connecting the virtual controller. A button you already released stays released.
+- **Packet loss advice covers Ethernet too.** A growing queue could be mistaken for packet loss. When the log does show missing packets, the suggested checks now include link speed and cabling at both ends of a wired connection, alongside the Wi-Fi checks.
+
+<details>
+<summary>Under the hood</summary>
+
+- **Exclusive display recovery.** Saving a layout can apply the display mode again. After Windows error 31 (`ERROR_GEN_FAILURE`), Rubylight leaves a monitor on the third time it comes back within five minutes, even if Windows refused an earlier attempt to switch it off. Each monitor has its own count. Rubylight waits through the secure desktop and keeps any earlier saved layout available for restoration.
+- **Controller startup.** The virtual USB DualSense starts with the latest state received from the client, including Back-to-Home and Guide. Disconnecting, parking the controller or failing to attach it clears the pending state.
+
+</details>
+
+If you play with Nightjar, [Nightjar 7.8.4](https://github.com/RamazanKara/nightjar/releases/tag/v7.8.4) also fixes choppy windowed playback on high-refresh Windows displays and speeds up browsing large game libraries.
+
+**Tested.** The full local checks, `rust\build.ps1` and Windows CI passed. On the Radeon RX 7900 XT release PC, the signed build passed the upgrade, display and protocol checks and [all 11 streams](https://github.com/RamazanKara/Rubylight/releases/download/v7.8.7/VALIDATION.json), including HEVC at 120 and 144 fps and PyroWave HDR 4:4:4. The receiver decoded 10,192 frames with zero decode errors. The [Moonlight laptop check](https://github.com/RamazanKara/Rubylight/releases/download/v7.8.7/REAL-CLIENT.json) received 120.15 fps with AV1 and 120.27 fps with HEVC in HDR. The exclusive display tests at 2408 × 1506 ran at 60 and 120 fps on Radeon. The retry loop in #263 is fixed. The original RTX 5090 device loss still needs confirmation.
 
 ## New in 7.8.6
 
